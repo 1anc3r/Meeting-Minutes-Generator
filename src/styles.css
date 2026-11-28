@@ -115,6 +115,12 @@ button:disabled {
   box-shadow: 0 4px 12px rgba(31, 94, 255, 0.3);
 }
 
+.brand-mark img {
+  width: 28px;
+  height: 28px;
+  filter: brightness(0) invert(1);
+}
+
 .brand-text {
   min-width: 0;
 }

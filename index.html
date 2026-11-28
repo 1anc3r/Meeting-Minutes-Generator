@@ -125,6 +125,12 @@ button:disabled {
   box-shadow: 0 4px 12px rgba(31, 94, 255, 0.3);
 }
 
+.brand-mark img {
+  width: 28px;
+  height: 28px;
+  filter: brightness(0) invert(1);
+}
+
 .brand-text {
   min-width: 0;
 }
@@ -1073,7 +1079,7 @@ input[type="datetime-local"].inp {
 <header class="app-header">
   <div class="wrap header-main">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">〄</div>
+      <div class="brand-mark" aria-hidden="true"><img src="favicon.svg"></div>
       <div class="brand-text">
         <h1>会议纪要工具</h1>
         <p>按规范格式生成会议纪要</p>
