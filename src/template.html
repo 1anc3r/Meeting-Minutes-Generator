@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="description" content="开箱即用 · 本机运行 · 自动缓存 · 多种格式 · 一键导出">
+<title>会议纪要工具</title>
+<style>
+/*__INLINE_CSS__*/
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="wrap header-main">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">〄</div>
+      <div class="brand-text">
+        <h1>会议纪要工具</h1>
+        <p>按规范格式生成会议纪要</p>
+      </div>
+    </div>
+    <div class="desktop-actions">
+      <button type="button" class="btn" data-act="copy">复制</button>
+      <button type="button" class="btn" data-act="txt">导出 TXT</button>
+      <button type="button" class="btn" data-act="md">导出 MD</button>
+      <button type="button" class="btn primary" data-act="docx">导出 DOCX</button>
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <button type="button" class="btn ghost" data-act="sample">示例</button>
+      <button type="button" class="btn ghost danger-text" data-act="clear">清空</button>
+    </div>
+  </div>
+  <div class="privacy-bar">
+    <div class="wrap privacy-inner">
+      <!-- <span class="lock" aria-hidden="true">🔒</span> -->
+      <span>开箱即用 · 本机运行 · 自动缓存 · 多种格式 · 一键导出</span>
+      <!-- <span class="save-label" id="saveLabel">修改自动保存在本地</span> -->
+    </div>
+  </div>
+</header>
+
+<main class="wrap app-main">
+
+  <!-- 一、会议基本信息 -->
+  <section class="card" aria-labelledby="basicTitle">
+    <div class="card-head">
+      <span class="card-no" aria-hidden="true">1</span>
+      <div class="card-title">
+        <h2 class="card-heading" id="basicTitle">
+          <input class="heading-input" type="text" id="basicHeading" data-heading="basic" value="会议基本信息" maxlength="40" autocomplete="off" spellcheck="false" aria-label="会议基本信息标题，可自定义修改">
+          <button type="button" class="heading-reset" data-reset-heading="basic" title="恢复默认标题" aria-label="恢复默认标题" hidden>↺</button>
+        </h2>
+        <p>所有「必填」完成后才能「复制」「导出」</p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="field span-2" data-field="theme">
+        <label class="lbl" for="theme">会议主题 <span class="req">必填</span></label>
+        <input class="inp" type="text" id="theme" placeholder="例如：XX客户XX事项/XX项目XX事项……" autocomplete="off" spellcheck="false">
+        <p class="err-msg" hidden></p>
+      </div>
+
+      <div class="field" data-field="datetime">
+        <label class="lbl" for="datetime">会议时间 <span class="req">必填</span></label>
+        <input class="inp" type="date" id="datetime">
+        <p class="err-msg" hidden></p>
+      </div>
+
+      <div class="field" data-field="place">
+        <label class="lbl" for="place">会议地点 <span class="req">必填</span></label>
+        <input class="inp" type="text" id="place" placeholder="例如：XX会议室/线上腾讯会议……" autocomplete="off">
+        <p class="err-msg" hidden></p>
+      </div>
+
+      <div class="field" data-field="host">
+        <label class="lbl" for="host">主持人 <span class="tag-opt">选填</span></label>
+        <select class="inp select" id="host" aria-label="主持人，从参会人员中选择">
+          <option value="">未指定</option>
+        </select>
+      </div>
+
+      <div class="field" data-field="recorder">
+        <label class="lbl" for="recorder">记录人 <span class="tag-opt">选填</span></label>
+        <select class="inp select" id="recorder" aria-label="记录人，从参会人员中选择">
+          <option value="">未指定</option>
+        </select>
+      </div>
+
+      <div class="field span-2" data-field="attendees">
+        <label class="lbl" for="tagInput">参会人员 <span class="req">必填</span><span class="hint-inline" id="attendeesCount"></span></label>
+        <div class="tags" id="attendees">
+          <input class="tag-input" type="text" id="tagInput" placeholder="例如：XX总/XX局……" autocomplete="off" spellcheck="false">
+        </div>
+        <p class="hint">输入完成后「Enter」确认；支持一次输入多个，以「逗号」「顿号」「分号」隔开；确认时自动去重去空格</p>
+        <p class="err-msg" hidden></p>
+      </div>
+
+      <div class="field" data-field="type">
+        <label class="lbl" for="type">会议类型 <span class="tag-opt">选填</span></label>
+        <select class="inp select" id="type">
+          <option value="">不选择</option>
+          <option value="客户交流">客户交流</option>
+          <option value="项目推进">项目推进</option>
+          <option value="内部讨论">内部讨论</option>
+          <option value="其他">其他</option>
+        </select>
+      </div>
+
+      <div class="field" id="customTypeWrap" hidden>
+        <label class="lbl" for="customType">自定义会议类型 <span class="tag-opt">选填</span></label>
+        <input class="inp" type="text" id="customType" placeholder="例如：需求调研/商务谈判……" autocomplete="off">
+      </div>
+    </div>
+  </section>
+
+  <!-- 二、会议主要内容 -->
+  <section class="card" id="mainCard" aria-labelledby="mainTitle">
+    <div class="card-head">
+      <span class="card-no" aria-hidden="true">2</span>
+      <div class="card-title">
+        <h2 class="card-heading" id="mainTitle">
+          <input class="heading-input" type="text" id="mainHeading" data-heading="main" value="会议主要内容" maxlength="40" autocomplete="off" spellcheck="false" aria-label="会议主要内容标题，可自定义修改">
+          <button type="button" class="heading-reset" data-reset-heading="main" title="恢复默认标题" aria-label="恢复默认标题" hidden>↺</button>
+        </h2>
+        <p>至少填写一条；「Enter」换行；「Ctrl+Enter」添加一条；「复制」「导出」时自动忽略空条目</p>
+      </div>
+    </div>
+
+    <p class="section-error" hidden></p>
+    <div class="list" id="mainList"></div>
+    <button type="button" class="add-btn" id="addMain">＋ 添加一条</button>
+    <p class="section-note" id="mainNote" hidden></p>
+  </section>
+
+  <!-- 三、后续工作安排 -->
+  <section class="card" aria-labelledby="taskTitle">
+    <div class="card-head">
+      <span class="card-no" aria-hidden="true">3</span>
+      <div class="card-title">
+        <h2 class="card-heading" id="taskTitle">
+          <input class="heading-input" type="text" id="taskHeading" data-heading="tasks" value="后续工作安排" maxlength="40" autocomplete="off" spellcheck="false" aria-label="后续工作安排标题，可自定义修改">
+          <button type="button" class="heading-reset" data-reset-heading="tasks" title="恢复默认标题" aria-label="恢复默认标题" hidden>↺</button>
+        </h2>
+        <p>选填；「Enter」换行；「Ctrl+Enter」添加一条；「复制」「导出」时自动忽略空条目</p>
+      </div>
+    </div>
+
+    <div class="list" id="taskList"></div>
+    <button type="button" class="add-btn" id="addTask">＋ 添加一条</button>
+    <p class="section-note" id="taskNote" hidden></p>
+  </section>
+
+  <p class="page-foot">导出文件命名规则：会议日期_会议主题_会议纪要.扩展名</p>
+  <noscript>
+    <p class="section-error">当前浏览器禁用了 JavaScript，本工具无法正常运行，请开启后刷新重试</p>
+  </noscript>
+</main>
+
+<div class="mobile-bar">
+  <button type="button" class="btn primary" data-act="copy">复制</button>
+  <button type="button" class="btn" id="mMore">更多</button>
+</div>
+
+<div class="toast-host" id="toastHost" aria-live="polite" aria-atomic="false"></div>
+<div id="modalHost"></div>
+
+<script>
+/*__INLINE_DOCX__*/
+</script>
+<script>
+/*__INLINE_CORE__*/
+</script>
+<script>
+/*__INLINE_APP__*/
+</script>
+</body>
+</html>
