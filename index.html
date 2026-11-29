@@ -1220,6 +1220,8 @@ input[type="datetime-local"].inp {
   margin: 10px 0 0;
   color: var(--sub);
   font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-line;
 }
 
 .ai-count {
@@ -1243,7 +1245,7 @@ input[type="datetime-local"].inp {
   height: auto;
   min-height: 200px;
   padding: 11px 12px;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
   line-height: 1.65;
   resize: vertical;
 }
@@ -32372,22 +32374,21 @@ MAX: 9026 };
 
       setup: {
         // 位置：配置页顶部说明（两种状态）
-        leadNew: '粘贴会议记录，由 DeepSeek 解析后自动填入表单\n未配置 API Key，请先配置',
-        leadSaved: '粘贴会议记录，由 DeepSeek 解析后自动填入表单\n已配置 API Key，可更换或清除',
+        leadNew: '未配置 API Key，请先配置',
+        leadSaved: '已配置 API Key，可更换或清除',
         // 位置：配置页的输入框标签
-        keyLabel: 'DeepSeek API Key',
+        keyLabel: 'DeepSeek API Key：',
         // 位置：配置页的输入框占位提示
         keyPhNew: 'sk-…',
         keyPhSaved: '已配置：{masked}（留空则不修改）',
         // 位置：配置页输入框下方的隐私说明（必须写明明文保存与发送给 DeepSeek）
         note:
-          'API Key 只保存在本地浏览器\n' +
-          '解析会议记录时，文本会直接发送给 DeepSeek 官方接口（api.deepseek.com），不会传给第三方服务器',
+          '配置的 API Key 只保存在本地浏览器，可通过点击下方「清除 API Key」或清除浏览器缓存来清除。' +
+          '解析会议记录时，文本会直接发送给 DeepSeek 官方接口（api.deepseek.com），不会传给第三方服务器。',
         // 位置：配置页「如何获取 API Key？」折叠区（内容为 HTML）
         help:
           '<summary>如何获取 API Key？</summary>' +
-          '<p>登录 platform.deepseek.com，在「API keys」页面创建一个 API Key（形如「sk-…」的字符串）\n' +
-          'API Key 等同于账户凭据，请勿分享给他人！</p>',
+          '<p>登录 platform.deepseek.com，在「API keys」页面创建一个 API Key（形如「sk-…」的字符串）。API Key 等同于账户凭据，请勿分享给他人！</p>',
         // 位置：配置页输入框下方的红色错误文字
         errEmpty: '请填写 API Key',
         errFormat: 'API Key 格式不正确，请检查是否复制完整',
@@ -32427,14 +32428,14 @@ MAX: 9026 };
       busy: {
         // 位置：请求进行中的等待页
         title: '正在解析会议记录……',
-        sub: '通常需要 5–20 秒，请勿关闭页面',
-        note: '如果长时间无响应，可以取消后检查网络，或将长文本分段粘贴',
+        sub: '通常需要 5–20 秒，请勿关闭页面。\n如果长时间无响应，可取消后检查网络，或将长文本分段粘贴。',
+        note: '',
         cancel: '取消'
       },
 
       preview: {
         // 位置：预览页顶部的识别结果汇总
-        lead: '已识别到 {fields} 项会议基本信息、{main} 条会议主要内容、{tasks} 条后续工作安排\n可取消勾选不需要的项',
+        lead: '已识别到 {fields} 项会议基本信息、{main} 条会议主要内容、{tasks} 条后续工作安排。\n可取消勾选不需要的项：',
         // 位置：一个字段都没识别到时的提示
         empty: '未识别到可填入内容，返回后可补充更完整的会议记录再试',
         // 位置：预览分组的标题（与卡片标题保持一致的叫法）
@@ -35435,13 +35436,13 @@ MAX: 9026 };
       body.appendChild(err);
     }
 
-    body.appendChild(
-      h(
-        'p',
-        'ai-note',
-        T.ai.input.note
-      )
-    );
+    // body.appendChild(
+    //   h(
+    //     'p',
+    //     'ai-note',
+    //     T.ai.input.note
+    //   )
+    // );
 
     var parseBtn = btn(T.ai.input.parse, 'primary', requestParse);
     parseBtn.id = 'aiParse';

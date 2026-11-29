@@ -407,13 +407,13 @@
       body.appendChild(err);
     }
 
-    body.appendChild(
-      h(
-        'p',
-        'ai-note',
-        T.ai.input.note
-      )
-    );
+    // body.appendChild(
+    //   h(
+    //     'p',
+    //     'ai-note',
+    //     T.ai.input.note
+    //   )
+    // );
 
     var parseBtn = btn(T.ai.input.parse, 'primary', requestParse);
     parseBtn.id = 'aiParse';

@@ -1209,6 +1209,8 @@ input[type="datetime-local"].inp {
   margin: 10px 0 0;
   color: var(--sub);
   font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-line;
 }
 
 .ai-count {
@@ -1232,7 +1234,7 @@ input[type="datetime-local"].inp {
   height: auto;
   min-height: 200px;
   padding: 11px 12px;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
   line-height: 1.65;
   resize: vertical;
 }
