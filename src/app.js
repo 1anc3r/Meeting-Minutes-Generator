@@ -663,11 +663,12 @@
     titleInput.placeholder = T.item.phTaskTitle;
     titleInput.value = it.title || '';
 
-    var itemInput = document.createElement('input');
-    itemInput.type = 'text';
-    itemInput.className = 'inp';
+    // 与「会议主要内容」一致：多行文本域，Enter 换行、Ctrl+Enter 新增一条
+    var itemInput = document.createElement('textarea');
+    itemInput.className = 'inp ta';
     itemInput.id = 't-item-' + it.id;
     itemInput.dataset.k = 'item';
+    itemInput.rows = 3;
     itemInput.placeholder = T.item.phTaskContent;
     itemInput.value = it.item || '';
 
@@ -705,6 +706,11 @@
     item.appendChild(top);
     item.appendChild(grid);
     item.appendChild(status);
+
+    requestAnimationFrame(function () {
+      autoGrow(itemInput);
+    });
+
     return item;
   }
 
@@ -1222,7 +1228,13 @@
         e.preventDefault();
         addMain(itemEl.dataset.id);
       }
-    } else if (tag === 'INPUT' && (key === 'title' || key === 'item')) {
+    } else if (tag === 'TEXTAREA') {
+      // 工作安排内容：Enter 换行，Ctrl+Enter / Cmd+Enter 新增一条
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        addTask(itemEl.dataset.id);
+      }
+    } else if (tag === 'INPUT' && key === 'title') {
       e.preventDefault();
       addTask(itemEl.dataset.id);
     }
@@ -1408,7 +1420,7 @@
     function relayoutTextareas() {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
-        $$('#mainList textarea').forEach(autoGrow);
+        $$('.list textarea').forEach(autoGrow);
       }, 120);
     }
     window.addEventListener('resize', relayoutTextareas);

@@ -229,12 +229,18 @@
       lines.push('');
       lines.push('三、' + headings.tasks);
       model.tasks.forEach(function (t, i) {
-        // 有事项标题：编号行写标题，事项作为子项；没有标题：编号行直接写事项
+        var itemLines = String(t.item).split('\n');
+        // 有事项标题：编号行写标题，事项作为子项；没有标题：编号行写事项首行，其余行缩进续写
         if (t.title) {
           lines.push(i + 1 + '. ' + t.title + '：');
-          lines.push('   ' + t.item);
+          itemLines.forEach(function (line) {
+            lines.push('   ' + line);
+          });
         } else {
-          lines.push(i + 1 + '. ' + t.item);
+          lines.push(i + 1 + '. ' + itemLines[0]);
+          itemLines.slice(1).forEach(function (line) {
+            lines.push('   ' + line);
+          });
         }
         if (t.owner) lines.push('   负责人：' + t.owner);
         if (t.due) lines.push('   截止时间：' + t.due);
@@ -299,11 +305,15 @@
       lines.push('## 三、' + headings.tasks);
       lines.push('');
       model.tasks.forEach(function (t, i) {
+        var itemLines = String(t.item).split('\n');
         if (t.title) {
           lines.push(i + 1 + '. **' + t.title + '**：');
-          lines.push('   ' + t.item);
+          pushMdContent(lines, t.item, '   ');
         } else {
-          lines.push(i + 1 + '. ' + t.item);
+          var first = itemLines[0];
+          var rest = itemLines.slice(1).join('\n');
+          lines.push(i + 1 + '. ' + first + (rest ? '\\' : ''));
+          if (rest) pushMdContent(lines, rest, '   ');
         }
         if (t.owner) lines.push('   - 负责人：' + t.owner);
         if (t.due) lines.push('   - 截止时间：' + t.due);
@@ -413,11 +423,17 @@
     if (model.tasks.length) {
       children.push(heading('三、' + headings.tasks));
       model.tasks.forEach(function (t, i) {
+        var itemLines = String(t.item).split('\n');
         if (t.title) {
           children.push(para([run(i + 1 + '. ' + t.title + '：', { bold: true })]));
-          children.push(para([run(t.item)]));
+          itemLines.forEach(function (line) {
+            children.push(para([run(line)]));
+          });
         } else {
-          children.push(para([run(i + 1 + '. ' + t.item, { bold: true })]));
+          children.push(para([run(i + 1 + '. ' + itemLines[0], { bold: true })]));
+          itemLines.slice(1).forEach(function (line) {
+            children.push(para([run(line)]));
+          });
         }
         if (t.owner) children.push(para([run('负责人：' + t.owner)]));
         if (t.due) children.push(para([run('截止时间：' + t.due)]));

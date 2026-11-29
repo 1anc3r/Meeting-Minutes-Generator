@@ -107,6 +107,16 @@ it('待办无标题时事项直接接编号', () => {
   assert.ok(noTitle.includes('1. 跟进验收单\n   负责人：刘洋\n'));
   assert.equal(noTitle.includes('事项：'), false);
 });
+it('待办事项支持多行，续行缩进', () => {
+  const multi = MMG.buildTxt(
+    MMG.normalize({ ...state, tasks: [{ title: '数据准备', item: '第一行\n第二行', owner: '', due: '' }] })
+  );
+  assert.ok(multi.includes('1. 数据准备：\n   第一行\n   第二行\n'));
+  const noTitleMulti = MMG.buildTxt(
+    MMG.normalize({ ...state, tasks: [{ title: '', item: '第一行\n第二行', owner: '', due: '' }] })
+  );
+  assert.ok(noTitleMulti.includes('1. 第一行\n   第二行\n'));
+});
 
 console.log('\n[4] Markdown');
 const md = MMG.buildMarkdown(model);
@@ -116,6 +126,12 @@ it('条目用 1. 编号', () => assert.ok(md.includes('1. **需求范围确认**
 it('多行内容使用硬换行', () => assert.ok(md.includes('   客户确认一期范围 A。\\\n')));
 it('待办子项使用 - 列表', () => assert.ok(md.includes('   - 负责人：王强')));
 it('待办标题加粗、事项为子项', () => assert.ok(md.includes('1. **数据准备**：\n   输出排期表')));
+it('待办多行事项使用硬换行', () => {
+  const mdMulti = MMG.buildMarkdown(
+    MMG.normalize({ ...state, tasks: [{ title: '数据准备', item: '第一行\n第二行', owner: '', due: '' }] })
+  );
+  assert.ok(mdMulti.includes('1. **数据准备**：\n   第一行\\\n   第二行\n'));
+});
 
 console.log('\n[5] DOCX');
 const blob = await MMG.buildDocx(model);

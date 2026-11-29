@@ -282,8 +282,8 @@ try {
       var tt = document.querySelector('#taskList .item input[data-k=title]');
       tt.value = '数据准备';
       tt.dispatchEvent(new Event('input', { bubbles: true }));
-      var ti = document.querySelector('#taskList .item input[data-k=item]');
-      ti.value = '提供历史数据样例';
+      var ti = document.querySelector('#taskList .item textarea[data-k=item]');
+      ti.value = '提供历史数据样例\\n含上月流水';
       ti.dispatchEvent(new Event('input', { bubbles: true }));
       var td = document.querySelector('#taskList .item input[data-k=due]');
       td.value = '2026-12-05';
@@ -307,6 +307,38 @@ try {
   check('校验错误已清除', (await cdp.eval('document.querySelectorAll(".field.has-error").length')) === 0);
   check('内容条目有效', await cdp.eval('document.querySelector("#mainList .item-status").hidden === true'));
   check('工作安排条目有效', await cdp.eval('document.querySelector("#taskList .item-status").hidden === true'));
+  check(
+    '工作安排内容为多行文本域',
+    await cdp.eval(
+      '(function(){var t=document.querySelector("#taskList .item textarea[data-k=item]");return !!t&&t.classList.contains("ta")&&t.classList.contains("inp")&&t.rows>=3;})()'
+    )
+  );
+  check(
+    '工作安排内容自动撑高',
+    (await cdp.eval('document.querySelector("#taskList .item textarea[data-k=item]").offsetHeight')) >= 86
+  );
+  const taskKeyState = JSON.parse(
+    await cdp.eval(`(function(){
+      var list = document.querySelector('#taskList');
+      var before = list.querySelectorAll('.item').length;
+      var ta = document.querySelector('#taskList .item textarea[data-k=item]');
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      var afterEnter = list.querySelectorAll('.item').length;
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
+      var items = list.querySelectorAll('.item');
+      var added = items.length;
+      var focused = document.activeElement === items[added - 1].querySelector('textarea[data-k=item]');
+      items[added - 1].querySelector('[data-del]').click();
+      var finalCount = list.querySelectorAll('.item').length;
+      // 清掉这次删除留下的「撤销」Toast，避免影响后面 [7] 的撤销断言
+      Array.from(document.querySelectorAll('.toast')).forEach(function (t) { t.remove(); });
+      return JSON.stringify({ before: before, afterEnter: afterEnter, added: added, focused: focused, final: finalCount });
+    })()`)
+  );
+  check('工作安排内容 Enter 只换行不新增条目', taskKeyState.before === 1 && taskKeyState.afterEnter === 1, JSON.stringify(taskKeyState));
+  check('工作安排内容 Ctrl+Enter 新增一条', taskKeyState.added === taskKeyState.before + 1, JSON.stringify(taskKeyState));
+  check('新增后焦点落在新条目内容框', taskKeyState.focused === true, JSON.stringify(taskKeyState));
+  check('删除后恢复 1 条', taskKeyState.final === 1, JSON.stringify(taskKeyState));
 
   await cdp.eval(`
     (function () {
@@ -351,8 +383,8 @@ try {
       txt.slice(0, 200)
     );
     check(
-      'TXT 待办含事项标题',
-      txt.includes('1. 数据准备：\n   提供历史数据样例\n   截止时间：2026-12-05\n'),
+      'TXT 待办含事项标题且保留换行',
+      txt.includes('1. 数据准备：\n   提供历史数据样例\n   含上月流水\n   截止时间：2026-12-05\n'),
       txt.slice(-200)
     );
     check(
