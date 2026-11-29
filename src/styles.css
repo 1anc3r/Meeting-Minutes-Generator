@@ -363,8 +363,8 @@ button:disabled {
 /* ----------------------------- 主体 ----------------------------- */
 
 .app-main {
-  padding-top: 22px;
-  padding-bottom: 22px;
+  padding-top: 18px;
+  padding-bottom: 18px;
 }
 
 .card {
@@ -1488,8 +1488,8 @@ input[type="datetime-local"].inp {
   }
 
   .app-main {
-    padding-top: 22px;
-    padding-bottom: 88px;
+    padding-top: 18px;
+    padding-bottom: 80px;
   }
 
   .toast-host {
@@ -1541,8 +1541,8 @@ input[type="datetime-local"].inp {
   }
 
   .app-main {
-    padding-top: 22px;
-    padding-bottom: 88px;
+    padding-top: 12px;
+    padding-bottom: 80px;
   }
 
   /* 移动端把 AI 对话框变底部抽屉 */
