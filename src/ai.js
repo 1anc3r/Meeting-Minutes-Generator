@@ -838,9 +838,10 @@
     keyValue = loadKey();
     // 桌面端用右下角浮动按钮，移动端用底部操作栏里的「AI 填表」按钮。
     // 两个按钮绑定同一个动作，由 CSS 按断点决定显示哪一个。
+    els.act = document.getElementById('aiAct');
     els.fab = document.getElementById('aiFab');
-    els.fabMobile = document.getElementById('mAi');
-    [els.fab, els.fabMobile].forEach(function (node) {
+    els.fabMobile = document.getElementById('aiFabMobile');
+    [els.act, els.fab, els.fabMobile].forEach(function (node) {
       if (node) node.addEventListener('click', openDialog);
     });
   }

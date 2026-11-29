@@ -869,7 +869,7 @@ input[type="datetime-local"].inp {
 }
 
 /* AI 填表：底部操作栏的次要动作，用浅蓝底与「复制」区分 */
-.mobile-bar #mAi {
+.mobile-bar #aiFabMobile {
   flex: 1;
   border-color: #c9d8ff;
   background: var(--brand-soft);
@@ -1206,7 +1206,7 @@ input[type="datetime-local"].inp {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin: 6px 0 0;
+  margin: 10px 0 0;
   color: var(--sub);
   font-size: 12px;
 }
@@ -1232,6 +1232,7 @@ input[type="datetime-local"].inp {
   height: auto;
   min-height: 200px;
   padding: 11px 12px;
+  margin-bottom: 10px;
   line-height: 1.65;
   resize: vertical;
 }
@@ -1496,7 +1497,7 @@ input[type="datetime-local"].inp {
   }
 
   .ai-fab {
-    /* 移动端入口在底部操作栏（#mAi），浮动按钮整体隐藏 */
+    /* 移动端入口在底部操作栏（#aiFabMobile），浮动按钮整体隐藏 */
     display: none;
   }
 }
@@ -1547,7 +1548,7 @@ input[type="datetime-local"].inp {
   /* 移动端把 AI 对话框变底部抽屉 */
 
   .ai-fab {
-    /* 移动端入口在底部操作栏（#mAi），浮动按钮整体隐藏 */
+    /* 移动端入口在底部操作栏（#aiFabMobile），浮动按钮整体隐藏 */
     display: none;
   }
 

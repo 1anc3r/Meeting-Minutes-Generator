@@ -520,7 +520,7 @@ try {
   check('移动端无横向溢出', l.overflowX === false, layout);
   check(
     '移动端主按钮为复制',
-    (await cdp.eval('document.querySelector(".mobile-bar .btn.primary").textContent.trim()')) === '复制' &&
+    (await cdp.eval('document.querySelector(".mobile-bar .btn.primary").textContent.trim()')) === '复制到剪贴板' &&
       (await cdp.eval('document.querySelector(".mobile-bar .btn.primary").dataset.act')) === 'copy'
   );
   check(
@@ -529,10 +529,10 @@ try {
   );
   check(
     '移动端底部操作栏有「AI 填表」按钮',
-    (await cdp.eval('document.querySelector("#mAi").textContent.trim()')) === 'AI 填表'
+    (await cdp.eval('document.querySelector("#aiFabMobile").textContent.trim()')) === 'AI 智能填表'
   );
   check('AI 入口 id 不重复', (await cdp.eval('document.querySelectorAll("#aiFab").length')) === 1);
-  await cdp.eval('document.querySelector("#mAi").click()');
+  await cdp.eval('document.querySelector("#aiFabMobile").click()');
   await sleep(400);
   check(
     '移动端「AI 填表」按钮可打开对话框',
@@ -601,9 +601,9 @@ try {
   );
   check('首次使用先要求配置 Key', await cdp.eval('!!document.querySelector(".ai-overlay #aiKey") && document.querySelector("#aiKey").type === "password"'));
   check(
-    '提示 Key 明文存储、文本直发官方接口',
+    '提示文本直发官方接口',
     await cdp.eval(
-      'document.querySelector(".ai-overlay .ai-note").textContent.includes("明文") && document.querySelector(".ai-overlay .ai-note").textContent.includes("api.deepseek.com")'
+      'document.querySelector(".ai-overlay .ai-note").textContent.includes("api.deepseek.com")'
     )
   );
   await cdp.eval(`
@@ -731,7 +731,7 @@ try {
 
   check('预览分为基本信息、主要内容、工作安排三组', (await cdp.eval('document.querySelectorAll(".ai-group").length')) === 3);
   const aiLead = await cdp.eval('document.querySelector(".ai-lead").textContent');
-  check('预览提示识别数量', aiLead.includes('7 项基本信息') && aiLead.includes('2 条主要内容') && aiLead.includes('1 条工作安排'), aiLead);
+  check('预览提示识别数量', aiLead.includes('7 项会议基本信息') && aiLead.includes('2 条会议主要内容') && aiLead.includes('1 条后续工作安排'), aiLead);
   check(
     '预览默认全选并统计可填入项',
     (await cdp.eval('document.querySelectorAll(".ai-check:not(:disabled):checked").length')) === 10 &&

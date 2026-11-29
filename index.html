@@ -880,7 +880,7 @@ input[type="datetime-local"].inp {
 }
 
 /* AI 填表：底部操作栏的次要动作，用浅蓝底与「复制」区分 */
-.mobile-bar #mAi {
+.mobile-bar #aiFabMobile {
   flex: 1;
   border-color: #c9d8ff;
   background: var(--brand-soft);
@@ -1217,7 +1217,7 @@ input[type="datetime-local"].inp {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin: 6px 0 0;
+  margin: 10px 0 0;
   color: var(--sub);
   font-size: 12px;
 }
@@ -1243,6 +1243,7 @@ input[type="datetime-local"].inp {
   height: auto;
   min-height: 200px;
   padding: 11px 12px;
+  margin-bottom: 10px;
   line-height: 1.65;
   resize: vertical;
 }
@@ -1507,7 +1508,7 @@ input[type="datetime-local"].inp {
   }
 
   .ai-fab {
-    /* 移动端入口在底部操作栏（#mAi），浮动按钮整体隐藏 */
+    /* 移动端入口在底部操作栏（#aiFabMobile），浮动按钮整体隐藏 */
     display: none;
   }
 }
@@ -1558,7 +1559,7 @@ input[type="datetime-local"].inp {
   /* 移动端把 AI 对话框变底部抽屉 */
 
   .ai-fab {
-    /* 移动端入口在底部操作栏（#mAi），浮动按钮整体隐藏 */
+    /* 移动端入口在底部操作栏（#aiFabMobile），浮动按钮整体隐藏 */
     display: none;
   }
 
@@ -1648,7 +1649,7 @@ input[type="datetime-local"].inp {
           <button type="button" class="export-item" role="menuitem" data-act="docx" data-t="toolbar.docx"></button>
         </div>
       </div>
-      <button type="button" class="btn ai" id="mAi" data-t="mobile.ai" data-t-title="ai.fabTitle" data-t-aria="aria.fab"></button>
+      <button type="button" class="btn ai" id="aiAct" data-t="mobile.ai" data-t-title="ai.fabTitle" data-t-aria="aria.fab"></button>
       <span class="toolbar-divider" aria-hidden="true"></span>
       <button type="button" class="btn ghost" data-act="sample" data-t="toolbar.sample"></button>
       <button type="button" class="btn ghost danger-text" data-act="clear" data-t="toolbar.clear"></button>
@@ -1781,7 +1782,7 @@ input[type="datetime-local"].inp {
 
 <div class="mobile-bar">
   <button type="button" class="btn primary" data-act="copy" data-t="mobile.copy"></button>
-  <button type="button" class="btn ai-mobile" id="mAi" data-t="mobile.ai" data-t-title="ai.fabTitle" data-t-aria="aria.fab"></button>
+  <button type="button" class="btn ai-mobile" id="aiFabMobile" data-t="mobile.ai" data-t-title="ai.fabTitle" data-t-aria="aria.fab"></button>
   <button type="button" class="btn" id="mMore" data-t="mobile.more"></button>
 </div>
 
@@ -35865,9 +35866,10 @@ MAX: 9026 };
     keyValue = loadKey();
     // 桌面端用右下角浮动按钮，移动端用底部操作栏里的「AI 填表」按钮。
     // 两个按钮绑定同一个动作，由 CSS 按断点决定显示哪一个。
+    els.act = document.getElementById('aiAct');
     els.fab = document.getElementById('aiFab');
-    els.fabMobile = document.getElementById('mAi');
-    [els.fab, els.fabMobile].forEach(function (node) {
+    els.fabMobile = document.getElementById('aiFabMobile');
+    [els.act, els.fab, els.fabMobile].forEach(function (node) {
       if (node) node.addEventListener('click', openDialog);
     });
   }
