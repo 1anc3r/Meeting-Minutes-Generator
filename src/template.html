@@ -24,10 +24,19 @@
       </div>
     </div>
     <div class="desktop-actions">
-      <button type="button" class="btn" data-act="copy" data-t="toolbar.copy"></button>
-      <button type="button" class="btn" data-act="txt" data-t="toolbar.txt"></button>
-      <button type="button" class="btn" data-act="md" data-t="toolbar.md"></button>
-      <button type="button" class="btn primary" data-act="docx" data-t="toolbar.docx"></button>
+      <button type="button" class="btn primary" data-act="copy" data-t="toolbar.copy"></button>
+      <div class="export-wrap" id="exportWrap">
+        <button type="button" class="btn export-btn" id="exportBtn" data-act="export" aria-haspopup="menu" aria-expanded="false" aria-controls="exportMenu" data-t-title="toolbar.exportTitle" data-t-aria="aria.export">
+          <span class="export-label" data-t="toolbar.export"></span>
+          <span class="export-caret" aria-hidden="true"></span>
+        </button>
+        <div class="export-menu" id="exportMenu" role="menu" aria-labelledby="exportBtn" hidden>
+          <button type="button" class="export-item" role="menuitem" data-act="txt" data-t="toolbar.txt"></button>
+          <button type="button" class="export-item" role="menuitem" data-act="md" data-t="toolbar.md"></button>
+          <button type="button" class="export-item" role="menuitem" data-act="docx" data-t="toolbar.docx"></button>
+        </div>
+      </div>
+      <button type="button" class="btn ai" id="mAi" data-t="mobile.ai" data-t-title="ai.fabTitle" data-t-aria="aria.fab"></button>
       <span class="toolbar-divider" aria-hidden="true"></span>
       <button type="button" class="btn ghost" data-act="sample" data-t="toolbar.sample"></button>
       <button type="button" class="btn ghost danger-text" data-act="clear" data-t="toolbar.clear"></button>

@@ -945,6 +945,33 @@
       if (btn.dataset.label === undefined) btn.dataset.label = btn.textContent;
       btn.textContent = busy ? T.toolbar.exporting : btn.dataset.label;
     });
+    // 桌面端「导出」按钮同步显示状态，避免菜单收起后没有任何反馈
+    var label = els.exportLabel;
+    if (label) {
+      if (label.dataset.label === undefined) label.dataset.label = label.textContent;
+      label.textContent = busy ? T.toolbar.exporting : label.dataset.label;
+    }
+  }
+
+  /* 桌面端把三种导出收进「导出」下拉菜单：按钮负责开关，菜单项各自沿用 data-act */
+
+  var exportOpen = false;
+
+  function exportItems() {
+    return els.exportMenu ? $$('.export-item', els.exportMenu) : [];
+  }
+
+  function setExportOpen(open) {
+    exportOpen = !!open;
+    if (!els.exportMenu) return;
+    els.exportMenu.hidden = !exportOpen;
+    els.exportBtn.setAttribute('aria-expanded', exportOpen ? 'true' : 'false');
+  }
+
+  function focusExportItem(index) {
+    var items = exportItems();
+    if (!items.length) return;
+    items[(index + items.length) % items.length].focus({ preventScroll: true });
   }
 
   function copyText() {
@@ -1310,10 +1337,55 @@
     els.addMain.addEventListener('click', function () { addMain(); });
     els.addTask.addEventListener('click', function () { addTask(); });
 
+    // 导出下拉菜单：点击按钮开关，点击外部 / Esc 收起；方向键在菜单内循环移动
+    els.exportBtn.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      if (!exportOpen) setExportOpen(true);
+      focusExportItem(e.key === 'ArrowUp' ? -1 : 0);
+    });
+
+    els.exportMenu.addEventListener('keydown', function (e) {
+      if (!exportOpen) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        focusExportItem(exportItems().indexOf(document.activeElement) + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        focusExportItem(exportItems().indexOf(document.activeElement) - 1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        focusExportItem(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        focusExportItem(-1);
+      } else if (e.key === 'Tab') {
+        setExportOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (!exportOpen || e.key !== 'Escape') return;
+      e.preventDefault();
+      setExportOpen(false);
+      els.exportBtn.focus({ preventScroll: true });
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!exportOpen) return;
+      if (els.exportWrap && els.exportWrap.contains(e.target)) return;
+      setExportOpen(false);
+    });
+
     document.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-act]');
       if (!btn) return;
       var act = btn.dataset.act;
+      if (act === 'export') {
+        setExportOpen(!exportOpen);
+        return;
+      }
+      if (exportOpen) setExportOpen(false);
       if (act === 'copy') copyText();
       else if (act === 'txt') exportTxt();
       else if (act === 'md') exportMarkdown();
@@ -1472,6 +1544,10 @@
     els.taskNote = $('#taskNote');
     els.mainCard = $('#mainCard');
     els.mMore = $('#mMore');
+    els.exportWrap = $('#exportWrap');
+    els.exportBtn = $('#exportBtn');
+    els.exportMenu = $('#exportMenu');
+    els.exportLabel = els.exportBtn.querySelector('.export-label');
     els.toastHost = $('#toastHost');
     els.modalHost = $('#modalHost');
     els.saveLabel = $('#saveLabel');

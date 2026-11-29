@@ -145,6 +145,13 @@ const CLOSE_ALL_MODALS = `(function () {
   }
 })()`;
 
+/** 模拟桌面端「导出」下拉菜单：点开按钮，再点选某种格式（txt / md / docx） */
+const EXPORT = (act) =>
+  `(function () {
+    document.querySelector('#exportBtn').click();
+    document.querySelector('[data-act=${act}]').click();
+  })()`;
+
 function check(name, cond, detail) {
   if (cond) {
     pass += 1;
@@ -198,6 +205,37 @@ try {
     )
   );
   check('导出按钮齐全', (await cdp.eval('document.querySelectorAll("[data-act]").length')) >= 7);
+  const exportMenuState = await cdp.eval(`JSON.stringify({
+    label: document.querySelector('#exportBtn').textContent.trim(),
+    expanded: document.querySelector('#exportBtn').getAttribute('aria-expanded'),
+    hidden: document.querySelector('#exportMenu').hidden,
+    items: Array.from(document.querySelectorAll('#exportMenu .export-item')).map(function (el) { return el.dataset.act; }).join('|')
+  })`);
+  const exportMenu = JSON.parse(exportMenuState);
+  check('三种导出收进一个「导出」按钮', exportMenu.label === '导出', exportMenuState);
+  check('导出菜单默认收起且 aria-expanded=false', exportMenu.hidden === true && exportMenu.expanded === 'false', exportMenuState);
+  check('导出菜单含 txt/md/docx 三项', exportMenu.items === 'txt|md|docx', exportMenu.items);
+  await cdp.eval('document.querySelector("#exportBtn").click()');
+  await sleep(150);
+  check(
+    '点击「导出」展开菜单',
+    await cdp.eval(
+      'document.querySelector("#exportMenu").hidden === false && document.querySelector("#exportBtn").getAttribute("aria-expanded") === "true" && document.querySelector("#exportMenu").getBoundingClientRect().height > 0'
+    )
+  );
+  await cdp.eval('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
+  await sleep(150);
+  check(
+    'Esc 收起菜单并把焦点还给按钮',
+    await cdp.eval(
+      'document.querySelector("#exportMenu").hidden === true && document.querySelector("#exportBtn").getAttribute("aria-expanded") === "false" && document.activeElement === document.querySelector("#exportBtn")'
+    )
+  );
+  await cdp.eval('document.querySelector("#exportBtn").click()');
+  await sleep(150);
+  await cdp.eval('document.querySelector("main").click()');
+  await sleep(150);
+  check('点击菜单以外区域收起', await cdp.eval('document.querySelector("#exportMenu").hidden === true'));
   const headingDefaults = await cdp.eval(
     'Array.from(document.querySelectorAll(".heading-input")).map(function (el) { return el.value; }).join("|")'
   );
@@ -214,7 +252,7 @@ try {
   check('工作安排已无「备注」', taskFieldLabels.includes('备注') === false, taskFieldLabels);
 
   console.log('\n[2] 必填校验');
-  await cdp.eval('document.querySelector("[data-act=txt]").click()');
+  await cdp.eval(EXPORT('txt'));
   await sleep(200);
   check('未填时出现错误提示', (await cdp.eval('document.querySelectorAll(".field.has-error").length')) >= 3);
   check('未填时 Toast 提示', (await cdp.eval('document.querySelector(".toast") ? document.querySelector(".toast").textContent : ""')).includes('必填'));
@@ -289,7 +327,8 @@ try {
   check('修改后出现 3 个恢复按钮', (await cdp.eval('document.querySelectorAll(".heading-reset:not([hidden])").length')) === 3);
 
   console.log('\n[4] TXT 导出');
-  await cdp.eval('document.querySelector("[data-act=txt]").click()');
+  await cdp.eval(EXPORT('txt'));
+  check('选择格式后菜单自动收起', await cdp.eval('document.querySelector("#exportMenu").hidden === true'));
   const txtT0 = Date.now();
   let txtFile = '';
   while (Date.now() - txtT0 < 15000) {
@@ -324,7 +363,7 @@ try {
   }
 
   console.log('\n[5] DOCX 导出');
-  await cdp.eval('document.querySelector("[data-act=docx]").click()');
+  await cdp.eval(EXPORT('docx'));
   const t0 = Date.now();
   let docxFile = '';
   while (Date.now() - t0 < 15000) {

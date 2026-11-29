@@ -218,6 +218,14 @@ button:disabled {
   box-shadow: 0 4px 12px rgba(31, 94, 255, 0.22);
 }
 
+.btn.ai {
+  flex: 1;
+  border-color: #c9d8ff;
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  box-shadow: none;
+}
+
 .btn.primary:hover {
   background: var(--brand-deep);
   border-color: var(--brand-deep);
@@ -262,6 +270,94 @@ button:disabled {
 .tag-x:focus-visible {
   outline: 2px solid rgba(31, 94, 255, 0.45);
   outline-offset: 2px;
+}
+
+/* ----------------------------- 导出下拉菜单 ----------------------------- */
+
+.export-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.export-btn {
+  gap: 5px;
+  padding-right: 11px;
+}
+
+/* 「导出」右侧的小三角，展开时翻转 */
+.export-caret {
+  width: 0;
+  height: 0;
+  margin-top: 2px;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  transition: transform 0.16s;
+}
+
+.export-btn[aria-expanded="true"] {
+  border-color: #b9c2d0;
+  background: #fbfcfe;
+}
+
+.export-btn[aria-expanded="true"] .export-caret {
+  transform: rotate(180deg);
+}
+
+.export-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 148px;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(17, 24, 39, 0.16);
+  animation: export-menu-in 0.14s ease-out;
+}
+
+@keyframes export-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.export-item {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13.5px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.export-item:hover {
+  background: #f1f4f9;
+}
+
+.export-item:focus-visible {
+  outline: 2px solid rgba(31, 94, 255, 0.45);
+  outline-offset: -2px;
+}
+
+.export-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* ----------------------------- 主体 ----------------------------- */
