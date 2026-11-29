@@ -6,7 +6,8 @@
  *   node test/e2e.mjs
  *
  * 覆盖：必填校验、参会人员标签、主要内容增删改排序、撤销、示例数据、
- *      清空、TXT/DOCX 导出、剪贴板降级、localStorage 恢复、移动端布局、控制台报错。
+ *      清空、TXT/DOCX 导出、剪贴板降级、localStorage 恢复、移动端布局、
+ *      AI 智能填表（配置 Key → 粘贴 → 解析 → 预览勾选 → 回填 → 撤销、错误提示）、控制台报错。
  */
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readdirSync, existsSync, rmSync, writeFileSync } from 'node:fs';
@@ -127,7 +128,7 @@ const failures = [];
 
 /** 点击最后一个弹窗的确认按钮（app.js 中确认按钮始终是 .modal-actions 的最后一个） */
 const CONFIRM_MODAL = `(function () {
-  var modals = document.querySelectorAll('.modal');
+  var modals = document.querySelectorAll('#modalHost .modal');
   if (!modals.length) return false;
   var actions = modals[modals.length - 1].querySelectorAll('.modal-actions .btn');
   if (!actions.length) return false;
@@ -137,7 +138,7 @@ const CONFIRM_MODAL = `(function () {
 
 /** 关闭所有打开的弹窗 */
 const CLOSE_ALL_MODALS = `(function () {
-  var modals = document.querySelectorAll('.modal');
+  var modals = document.querySelectorAll('#modalHost .modal');
   for (var i = 0; i < modals.length; i++) {
     var btns = modals[i].querySelectorAll('.modal-actions .btn');
     if (btns.length) btns[btns.length - 1].click();
@@ -483,16 +484,34 @@ try {
     (await cdp.eval('document.querySelector(".mobile-bar .btn.primary").textContent.trim()')) === '复制' &&
       (await cdp.eval('document.querySelector(".mobile-bar .btn.primary").dataset.act')) === 'copy'
   );
+  check(
+    '移动端隐藏浮动按钮',
+    (await cdp.eval('getComputedStyle(document.querySelector(".ai-fab")).display')) === 'none'
+  );
+  check(
+    '移动端底部操作栏有「AI 填表」按钮',
+    (await cdp.eval('document.querySelector("#mAi").textContent.trim()')) === 'AI 填表'
+  );
+  check('AI 入口 id 不重复', (await cdp.eval('document.querySelectorAll("#aiFab").length')) === 1);
+  await cdp.eval('document.querySelector("#mAi").click()');
+  await sleep(400);
+  check(
+    '移动端「AI 填表」按钮可打开对话框',
+    await cdp.eval('(function () { var o = document.querySelector(".ai-overlay"); return !!o && !o.hidden; })()')
+  );
+  await cdp.eval('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
+  await sleep(300);
+  check('移动端 Esc 关闭对话框', await cdp.eval('document.querySelector(".ai-overlay").hidden === true'));
   await cdp.eval('document.querySelector("#mMore").click()');
   await sleep(250);
   check('「更多」弹出动作面板', await cdp.eval('!!document.querySelector(".sheet")'));
   await cdp.eval('document.querySelector(".sheet-item.danger").click()');
   await sleep(350);
-  check('面板中清空只弹一层确认框', (await cdp.eval('document.querySelectorAll(".modal").length')) === 1);
+  check('面板中清空只弹一层确认框', (await cdp.eval('document.querySelectorAll("#modalHost .modal").length')) === 1);
   check('动作面板已关闭', (await cdp.eval('!document.querySelector(".sheet")')) === true);
-  await cdp.eval('document.querySelectorAll(".modal .modal-actions .btn")[0].click()');
+  await cdp.eval('document.querySelectorAll("#modalHost .modal .modal-actions .btn")[0].click()');
   await sleep(250);
-  check('取消后确认框关闭', (await cdp.eval('!document.querySelector(".modal")')) === true);
+  check('取消后确认框关闭', (await cdp.eval('!document.querySelector("#modalHost .modal")')) === true);
   await cdp.eval('document.querySelector("#mMore").click()');
   await sleep(250);
   await cdp.eval('document.querySelector(".sheet-item.cancel").click()');
@@ -504,10 +523,10 @@ try {
   await sleep(200);
   await cdp.eval('document.querySelector("[data-act=clear]").click()');
   await sleep(200);
-  check('清空前二次确认', await cdp.eval('!!document.querySelector(".modal")'));
+  check('清空前二次确认', await cdp.eval('!!document.querySelector("#modalHost .modal")'));
   await cdp.eval(CONFIRM_MODAL);
   await sleep(300);
-  check('确认后确认框关闭', (await cdp.eval('document.querySelectorAll(".modal").length')) === 0);
+  check('确认后确认框关闭', (await cdp.eval('document.querySelectorAll("#modalHost .modal").length')) === 0);
   check('主题已清空', (await cdp.eval('document.querySelector("#theme").value')) === '');
   check(
     '主持人、记录人已清空',
@@ -522,7 +541,287 @@ try {
   );
   check('草稿已删除', (await cdp.eval('localStorage.getItem("mmg:draft:v1")')) === null);
 
-  console.log('\n[12] 截图与控制台');
+  console.log('\n[12] AI 智能填表（fetch 桩）');
+  check('浮动按钮存在且位置固定', await cdp.eval('!!document.querySelector("#aiFab") && getComputedStyle(document.querySelector("#aiFab")).position === "fixed"'));
+  check(
+    '桌面端显示浮动按钮、隐藏移动端 AI 按钮',
+    (await cdp.eval('getComputedStyle(document.querySelector(".ai-fab")).display !== "none"')) === true &&
+      (await cdp.eval('getComputedStyle(document.querySelector(".mobile-bar")).display')) === 'none'
+  );
+  check(
+    '浮动按钮在底部操作栏之上、弹窗之下',
+    await cdp.eval(
+      'parseInt(getComputedStyle(document.querySelector("#aiFab")).zIndex, 10) > parseInt(getComputedStyle(document.querySelector(".mobile-bar")).zIndex, 10) && parseInt(getComputedStyle(document.querySelector("#aiFab")).zIndex, 10) < 90'
+    )
+  );
+  await cdp.eval('document.querySelector("#aiFab").click()');
+  await cdp.waitFor(
+    '(function () { var o = document.querySelector(".ai-overlay"); return o && !o.hidden && o.classList.contains("show"); })()',
+    3000,
+    'AI 对话框打开'
+  );
+  check('首次使用先要求配置 Key', await cdp.eval('!!document.querySelector(".ai-overlay #aiKey") && document.querySelector("#aiKey").type === "password"'));
+  check(
+    '提示 Key 明文存储、文本直发官方接口',
+    await cdp.eval(
+      'document.querySelector(".ai-overlay .ai-note").textContent.includes("明文") && document.querySelector(".ai-overlay .ai-note").textContent.includes("api.deepseek.com")'
+    )
+  );
+  await cdp.eval(`
+    (function () {
+      var i = document.querySelector('#aiKey');
+      i.value = 'sk-short';
+      i.dispatchEvent(new Event('input', { bubbles: true }));
+      var btns = document.querySelectorAll('.ai-actions .btn');
+      btns[btns.length - 1].click();
+    })();
+  `);
+  await sleep(150);
+  check('Key 格式不对时给出提示', (await cdp.eval('document.querySelector(".ai-overlay .ai-error").textContent')).includes('格式不正确'));
+  await cdp.eval(`
+    (function () {
+      var i = document.querySelector('#aiKey');
+      i.focus();
+      i.value = 'sk-e2e-1234567890';
+      i.dispatchEvent(new Event('input', { bubbles: true }));
+      i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    })();
+  `);
+  await sleep(250);
+  check('保存后进入粘贴界面', await cdp.eval('!!document.querySelector("#aiText")'));
+  check(
+    'Key 写入独立的 localStorage 键',
+    (await cdp.eval('(function () { try { return JSON.parse(localStorage.getItem("mmg:ai:v1")).key; } catch (e) { return ""; } })()')) ===
+      'sk-e2e-1234567890'
+  );
+  check(
+    '界面只显示打码后的 Key',
+    (await cdp.eval('document.querySelector(".ai-keybar").textContent')).includes('sk-e2e…7890') &&
+      (await cdp.eval('document.querySelector(".ai-keybar").textContent')).includes('sk-e2e-1234567890') === false
+  );
+  check('文本为空时解析按钮禁用', (await cdp.eval('document.querySelector("#aiParse").disabled')) === true);
+
+  const aiContent = {
+    theme: '客户系统一期验收沟通会',
+    datetime: '2026-11-24',
+    place: '客户方 3F-301 会议室',
+    host: '张伟',
+    recorder: '李四',
+    attendees: ['张伟', '李娜', '李四'],
+    type: '项目推进',
+    main: [
+      { title: '验收范围', content: '按合同清单验收\n不含二期功能' },
+      { title: '遗留问题', content: '登录页文案错误，下周修复' },
+    ],
+    tasks: [{ title: '补材料', item: '补齐验收材料并发送给客户', owner: '王强', due: '2026-12-10' }],
+  };
+  const aiBody = JSON.stringify({
+    id: 'chatcmpl-e2e',
+    object: 'chat.completion',
+    choices: [
+      { index: 0, finish_reason: 'stop', message: { role: 'assistant', content: JSON.stringify(aiContent) } },
+    ],
+  });
+  await cdp.eval(`
+    window.__aiCalls = [];
+    window.fetch = function (url, opts) {
+      window.__aiCalls.push({
+        url: String(url),
+        method: opts && opts.method,
+        headers: Object.assign({}, (opts && opts.headers) || {}),
+        body: opts && opts.body
+      });
+      return Promise.resolve(new Response(${JSON.stringify(aiBody)}, {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      }));
+    };
+    true;
+  `);
+  await cdp.eval(`
+    (function () {
+      var ta = document.querySelector('#aiText');
+      ta.value = '11 月 24 日在客户方 3F-301 会议室开验收沟通会，张伟主持，李四记录，李娜参加。按合同清单验收，不含二期功能。遗留登录页文案错误，下周修复。王强负责补齐验收材料，12 月 10 日前发出。';
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }));
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }));
+    })();
+  `);
+  await sleep(200);
+  check('Shift+Enter 与输入法回车不触发解析', (await cdp.eval('window.__aiCalls.length')) === 0);
+  check('粘贴后显示字数', (await cdp.eval('document.querySelector(".ai-count").textContent')).includes('字'));
+  await cdp.eval('document.querySelector("#aiText").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))');
+  await cdp.waitFor('!!document.querySelector(".ai-group")', 5000, '预览出现');
+
+  const call = await cdp.eval('window.__aiCalls.length ? window.__aiCalls[0] : null');
+  check('请求发往 DeepSeek 官方接口', call && call.url === 'https://api.deepseek.com/chat/completions', JSON.stringify(call && call.url));
+  check('使用 POST', call && call.method === 'POST');
+  const headerNames = call ? Object.keys(call.headers).sort() : [];
+  check(
+    '只带 Authorization 与 Content-Type 两个请求头',
+    headerNames.length === 2 && headerNames[0].toLowerCase() === 'authorization' && headerNames[1].toLowerCase() === 'content-type',
+    headerNames.join(',')
+  );
+  check(
+    'Authorization 为 Bearer + 用户 Key',
+    call && (call.headers.Authorization || call.headers.authorization) === 'Bearer sk-e2e-1234567890'
+  );
+  let aiPayload = null;
+  try {
+    aiPayload = JSON.parse(call.body);
+  } catch (_) {
+    /* 断言在下面统一报错 */
+  }
+  check(
+    '请求体使用 deepseek-flash + JSON 模式',
+    aiPayload &&
+      aiPayload.model === 'deepseek-flash' &&
+      aiPayload.response_format &&
+      aiPayload.response_format.type === 'json_object' &&
+      aiPayload.stream === false &&
+      aiPayload.temperature === 0.2 &&
+      aiPayload.max_tokens === 8192,
+    JSON.stringify(aiPayload && { model: aiPayload.model, rf: aiPayload.response_format, stream: aiPayload.stream })
+  );
+  check(
+    '提示词含 json 字样并带上会议原文',
+    aiPayload &&
+      aiPayload.messages[0].content.includes('json') &&
+      aiPayload.messages[1].content.includes('验收沟通会')
+  );
+
+  check('预览分为基本信息、主要内容、工作安排三组', (await cdp.eval('document.querySelectorAll(".ai-group").length')) === 3);
+  const aiLead = await cdp.eval('document.querySelector(".ai-lead").textContent');
+  check('预览提示识别数量', aiLead.includes('7 项基本信息') && aiLead.includes('2 条主要内容') && aiLead.includes('1 条工作安排'), aiLead);
+  check(
+    '预览默认全选并统计可填入项',
+    (await cdp.eval('document.querySelectorAll(".ai-check:not(:disabled):checked").length')) === 10 &&
+      (await cdp.eval('document.querySelector("#aiFill").textContent')).includes('（10 项）')
+  );
+  check(
+    '预览展示会议基本信息',
+    (await cdp.eval('document.querySelectorAll(".ai-group")[0].textContent')).includes('客户系统一期验收沟通会')
+  );
+  const aiShot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(join(ROOT, 'test', 'screenshot-ai.png'), Buffer.from(aiShot.data, 'base64'));
+  await cdp.eval(`
+    (function () {
+      var groups = document.querySelectorAll('.ai-group');
+      var box = groups[1].querySelectorAll('.ai-check')[1];
+      box.checked = false;
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+    })();
+  `);
+  await sleep(120);
+  check(
+    '取消勾选后填入数量同步减少',
+    (await cdp.eval('document.querySelector("#aiFill").textContent')).includes('（9 项）')
+  );
+  await cdp.eval('document.querySelector("#aiFill").click()');
+  await sleep(400);
+  check('填入后对话框关闭', await cdp.eval('document.querySelector(".ai-overlay").hidden === true && !document.body.classList.contains("modal-open")'));
+  check(
+    '基本信息已回填',
+    (await cdp.eval('document.querySelector("#theme").value')) === '客户系统一期验收沟通会' &&
+      (await cdp.eval('document.querySelector("#datetime").value')) === '2026-11-24' &&
+      (await cdp.eval('document.querySelector("#place").value')) === '客户方 3F-301 会议室'
+  );
+  check(
+    '主持人、记录人、参会人员已回填',
+    (await cdp.eval('document.querySelector("#host").value + "|" + document.querySelector("#recorder").value')) === '张伟|李四' &&
+      (await cdp.eval('document.querySelectorAll("#attendees .tag").length')) === 3
+  );
+  check(
+    '只追加勾选的主要内容与工作安排',
+    (await cdp.eval('document.querySelectorAll("#mainList .item").length')) === 1 &&
+      (await cdp.eval('document.querySelectorAll("#taskList .item").length')) === 1 &&
+      (await cdp.eval('document.querySelector("#mainList .item textarea").value')).includes('按合同清单验收')
+  );
+  check(
+    '工作安排带上负责人与截止时间',
+    (await cdp.eval('document.querySelector("#taskList .item input[data-k=owner]").value')) === '王强' &&
+      (await cdp.eval('document.querySelector("#taskList .item input[data-k=due]").value')) === '2026-12-10'
+  );
+  check('填入后 Toast 提供撤销', (await cdp.eval('document.querySelectorAll(".toast .toast-action").length')) >= 1);
+  await cdp.eval(`
+    (function () {
+      var btns = document.querySelectorAll('.toast .toast-action');
+      if (btns.length) btns[btns.length - 1].click();
+    })();
+  `);
+  await sleep(300);
+  check(
+    '撤销恢复到填入前',
+    (await cdp.eval('document.querySelector("#theme").value')) === '' &&
+      (await cdp.eval('document.querySelectorAll("#mainList .item").length')) === 1 &&
+      (await cdp.eval('document.querySelector("#mainList .item textarea").value')) === ''
+  );
+
+  await cdp.eval('window.fetch = function () { return Promise.reject(new TypeError("Failed to fetch")); }; true;');
+  await cdp.eval('document.querySelector("#aiFab").click()');
+  await cdp.waitFor('!!document.querySelector("#aiText")', 3000, '再次打开对话框');
+  await cdp.eval(`
+    (function () {
+      var ta = document.querySelector('#aiText');
+      ta.value = '随便一段会议记录';
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    })();
+  `);
+  await cdp.waitFor('!!document.querySelector(".ai-error-block")', 4000, '网络错误提示');
+  check('网络失败时提示检查网络', (await cdp.eval('document.querySelector(".ai-error-block").textContent')).includes('网络请求失败'));
+
+  await cdp.eval(`
+    window.fetch = function () {
+      return Promise.resolve(new Response('{"error":{"message":"Authentication Fails"}}', {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' }
+      }));
+    };
+    true;
+  `);
+  await cdp.eval('document.querySelector("#aiText").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))');
+  await cdp.waitFor(
+    '!!document.querySelector(".ai-error-block") && document.querySelector(".ai-error-block").textContent.indexOf("Key") > -1',
+    4000,
+    '401 提示'
+  );
+  check('401 提示检查 Key', (await cdp.eval('document.querySelector(".ai-error-block").textContent')).includes('API Key 无效'));
+
+  const callsBeforeLong = await cdp.eval('window.__aiCalls.length');
+  await cdp.eval(`
+    (function () {
+      var ta = document.querySelector('#aiText');
+      ta.value = '长'.repeat(100001);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      document.querySelector('#aiParse').click();
+    })();
+  `);
+  await cdp.waitFor('!!document.querySelector(".overlay:not(.ai-overlay)")', 3000, '超长文本确认框');
+  check(
+    '超长文本先弹确认框',
+    (await cdp.eval('document.querySelector(".overlay:not(.ai-overlay) .modal-title").textContent')) === '文本较长'
+  );
+  check('确认框弹出时没有发请求', (await cdp.eval('window.__aiCalls.length')) === callsBeforeLong);
+  await cdp.eval(
+    '(function () { var btns = document.querySelectorAll(".overlay:not(.ai-overlay) .modal-actions .btn"); if (btns.length) btns[0].click(); })();'
+  );
+  await sleep(300);
+  check('取消后仍停留在 AI 对话框', await cdp.eval('!document.querySelector(".ai-overlay").hidden && !!document.querySelector("#aiText")'));
+  await cdp.eval('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
+  await sleep(300);
+  check('Esc 关闭 AI 对话框', await cdp.eval('document.querySelector(".ai-overlay").hidden === true && !document.body.classList.contains("modal-open")'));
+
+  await cdp.send('Page.reload', { ignoreCache: false });
+  await cdp.waitFor('document.readyState === "complete"', 10000, '刷新完成');
+  await sleep(800);
+  await cdp.eval('document.querySelector("#aiFab").click()');
+  await cdp.waitFor('!!document.querySelector("#aiText")', 3000, '刷新后直接进入粘贴界面');
+  check('刷新后无需重新配置 Key', (await cdp.eval('!!document.querySelector("#aiText") && !!document.querySelector(".ai-keybar")')));
+  await cdp.eval('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
+  await sleep(250);
+
+  console.log('\n[13] 截图与控制台');
   await cdp.eval('document.querySelector("[data-act=sample]").click()');
   await sleep(200);
   if (await cdp.eval('!!document.querySelector(".modal")')) {

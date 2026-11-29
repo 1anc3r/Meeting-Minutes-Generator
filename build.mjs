@@ -36,8 +36,10 @@ const template = readFileSync(TEMPLATE, 'utf8');
 const parts = {
   '/*__INLINE_CSS__*/': { content: readFileSync(join(src, 'styles.css'), 'utf8'), kind: 'css' },
   '/*__INLINE_DOCX__*/': { content: safeScript(readFileSync(join(root, 'vendor/docx.umd.js'), 'utf8')), kind: 'js' },
+  '/*__INLINE_STRINGS__*/': { content: safeScript(readFileSync(join(src, 'strings.js'), 'utf8')), kind: 'js' },
   '/*__INLINE_CORE__*/': { content: readFileSync(join(src, 'core.js'), 'utf8'), kind: 'js' },
   '/*__INLINE_APP__*/': { content: safeScript(readFileSync(join(src, 'app.js'), 'utf8')), kind: 'js' },
+  '/*__INLINE_AI__*/': { content: safeScript(readFileSync(join(src, 'ai.js'), 'utf8')), kind: 'js' },
 };
 
 let html = template;

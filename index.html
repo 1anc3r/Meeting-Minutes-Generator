@@ -5,8 +5,9 @@
 <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="description" content="开箱即用 · 本机运行 · 自动缓存 · 多种格式 · 一键导出">
-<title>会议纪要工具</title>
+<!-- 文案在 src/strings.js：data-t 绑文字，data-t-ph 绑 placeholder，data-t-title 绑悬停提示，data-t-aria 绑无障碍标签，data-t-content 绑属性值 -->
+<meta name="description" content="" data-t-content="page.tagline">
+<title data-t="page.title"></title>
 <style>
 /* ==========================================================================
    会议纪要生成器 — 界面样式
@@ -782,6 +783,15 @@ input[type="datetime-local"].inp {
   flex: none;
 }
 
+/* AI 填表：底部操作栏的次要动作，用浅蓝底与「复制」区分 */
+.mobile-bar #mAi {
+  flex: 1;
+  border-color: #c9d8ff;
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  box-shadow: none;
+}
+
 /* ----------------------------- Toast ----------------------------- */
 
 .toast-host {
@@ -976,6 +986,410 @@ input[type="datetime-local"].inp {
   color: var(--sub);
 }
 
+/* ----------------------------- AI 智能填表 ----------------------------- */
+
+.ai-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 46;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 46px;
+  padding: 0 18px 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #3d78ff 0%, var(--brand) 55%, #1a4ede 100%);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 8px 22px rgba(31, 94, 255, 0.32), 0 2px 6px rgba(17, 24, 39, 0.12);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.ai-fab:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(31, 94, 255, 0.38), 0 2px 6px rgba(17, 24, 39, 0.14);
+}
+
+.ai-fab:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.ai-fab:focus-visible {
+  outline: 3px solid rgba(31, 94, 255, 0.35);
+  outline-offset: 2px;
+}
+
+.ai-fab-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* 对话框 */
+
+.ai-overlay[hidden] {
+  display: none;
+}
+
+.ai-modal {
+  display: flex;
+  flex-direction: column;
+  max-width: 600px;
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 2px;
+}
+
+.ai-head .modal-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.ai-close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sub);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ai-close:hover {
+  background: #f1f3f7;
+  color: var(--ink);
+}
+
+.ai-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 20px 4px;
+  font-size: 13.5px;
+}
+
+.ai-actions {
+  flex: none;
+  margin-top: 0;
+  padding: 14px 20px 16px;
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+
+.ai-actions-left {
+  margin-right: auto;
+}
+
+.ai-lead {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+  line-height: 1.65;
+  white-space: pre-line;
+}
+
+.ai-lead b {
+  color: var(--brand-deep);
+}
+
+.ai-note {
+  margin: 10px 0 0;
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+
+.ai-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 6px 0 0;
+  color: var(--sub);
+  font-size: 12px;
+}
+
+.ai-count {
+  flex: none;
+  color: #98a0ad;
+}
+
+.ai-field {
+  margin-bottom: 4px;
+}
+
+.ai-key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.ai-textarea {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 200px;
+  padding: 11px 12px;
+  line-height: 1.65;
+  resize: vertical;
+}
+
+.ai-error {
+  margin: 8px 0 0;
+  color: var(--danger);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.ai-error-block {
+  padding: 9px 12px;
+  margin: 10px 0 0;
+  background: var(--danger-soft);
+  border: 1px solid #f2d4d4;
+  border-radius: 10px;
+}
+
+.ai-keybar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  background: var(--brand-soft);
+  border-radius: 10px;
+  color: var(--brand-deep);
+  font-size: 12.5px;
+}
+
+.ai-keybar .text-btn {
+  flex: none;
+  color: var(--brand-deep);
+}
+
+/* 预览分组 */
+
+.ai-group {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.ai-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f8f9fc;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+}
+
+.ai-group-title {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ai-group-count {
+  color: var(--sub);
+}
+
+.ai-group-head .text-btn {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.ai-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 12px;
+  border-top: 1px solid #eef1f6;
+  cursor: pointer;
+}
+
+.ai-group-head + .ai-row {
+  border-top: none;
+}
+
+.ai-row:hover {
+  background: #fafbfe;
+}
+
+.ai-row.is-empty {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.ai-check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+
+.ai-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ai-row-label {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ai-row-value {
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ai-row-block .ai-row-value {
+  white-space: pre-wrap;
+  -webkit-line-clamp: 4;
+}
+
+.ai-row-meta {
+  color: var(--sub);
+  font-size: 12px;
+}
+
+.ai-muted {
+  color: #a2a9b5;
+}
+
+/* 填入方式 */
+
+.ai-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.ai-mode-title {
+  margin: 0 0 2px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ai-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ai-radio input {
+  flex: none;
+  margin: 3px 0 0;
+  accent-color: var(--brand);
+}
+
+.ai-radio-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ai-radio-text b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ai-radio-hint {
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* 解析中 */
+
+.ai-busy {
+  padding: 30px 0 8px;
+  text-align: center;
+}
+
+.ai-spinner {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  border: 3px solid #e3e9f7;
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: ai-spin 0.8s linear infinite;
+}
+
+@keyframes ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ai-busy-title {
+  margin: 12px 0 4px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ai-sub {
+  margin: 0;
+  color: var(--sub);
+  font-size: 12.5px;
+}
+
+.ai-help {
+  margin-top: 10px;
+  color: var(--sub);
+  font-size: 12.5px;
+}
+
+.ai-help summary {
+  color: var(--brand);
+  cursor: pointer;
+}
+
+.ai-help p {
+  margin: 6px 0 0;
+  line-height: 1.65;
+}
+
 /* ----------------------------- 响应式 ----------------------------- */
 
 @media (max-width: 980px) {
@@ -994,6 +1408,11 @@ input[type="datetime-local"].inp {
 
   .toast-host {
     bottom: 84px;
+  }
+
+  .ai-fab {
+    /* 移动端入口在底部操作栏（#mAi），浮动按钮整体隐藏 */
+    display: none;
   }
 }
 
@@ -1040,6 +1459,41 @@ input[type="datetime-local"].inp {
     padding-bottom: 88px;
   }
 
+  /* 移动端把 AI 对话框变底部抽屉 */
+
+  .ai-fab {
+    /* 移动端入口在底部操作栏（#mAi），浮动按钮整体隐藏 */
+    display: none;
+  }
+
+  .ai-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .ai-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100vh - 30px);
+    border-radius: 18px 18px 0 0;
+  }
+
+  .ai-head {
+    padding: 14px 16px 0;
+  }
+
+  .ai-body {
+    padding: 10px 16px 4px;
+  }
+
+  .ai-actions {
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .ai-textarea {
+    min-height: 150px;
+  }
+
   .card {
     padding: 16px 14px 18px;
     border-radius: 12px;
@@ -1081,25 +1535,23 @@ input[type="datetime-local"].inp {
     <div class="brand">
       <div class="brand-mark" aria-hidden="true"><img src="./favicon.svg"></div>
       <div class="brand-text">
-        <h1>会议纪要工具</h1>
-        <p>按规范格式生成会议纪要</p>
+        <h1 data-t="page.title"></h1>
+        <p data-t="header.subtitle"></p>
       </div>
     </div>
     <div class="desktop-actions">
-      <button type="button" class="btn" data-act="copy">复制</button>
-      <button type="button" class="btn" data-act="txt">导出 TXT</button>
-      <button type="button" class="btn" data-act="md">导出 MD</button>
-      <button type="button" class="btn primary" data-act="docx">导出 DOCX</button>
+      <button type="button" class="btn" data-act="copy" data-t="toolbar.copy"></button>
+      <button type="button" class="btn" data-act="txt" data-t="toolbar.txt"></button>
+      <button type="button" class="btn" data-act="md" data-t="toolbar.md"></button>
+      <button type="button" class="btn primary" data-act="docx" data-t="toolbar.docx"></button>
       <span class="toolbar-divider" aria-hidden="true"></span>
-      <button type="button" class="btn ghost" data-act="sample">示例</button>
-      <button type="button" class="btn ghost danger-text" data-act="clear">清空</button>
+      <button type="button" class="btn ghost" data-act="sample" data-t="toolbar.sample"></button>
+      <button type="button" class="btn ghost danger-text" data-act="clear" data-t="toolbar.clear"></button>
     </div>
   </div>
   <div class="privacy-bar">
     <div class="wrap privacy-inner">
-      <!-- <span class="lock" aria-hidden="true">🔒</span> -->
-      <span>开箱即用 · 本机运行 · 自动缓存 · 多种格式 · 一键导出</span>
-      <!-- <span class="save-label" id="saveLabel">修改自动保存在本地</span> -->
+      <span data-t="notice.text"></span>
     </div>
   </div>
 </header>
@@ -1112,69 +1564,69 @@ input[type="datetime-local"].inp {
       <span class="card-no" aria-hidden="true">1</span>
       <div class="card-title">
         <h2 class="card-heading" id="basicTitle">
-          <input class="heading-input" type="text" id="basicHeading" data-heading="basic" value="会议基本信息" maxlength="40" autocomplete="off" spellcheck="false" aria-label="会议基本信息标题，可自定义修改">
-          <button type="button" class="heading-reset" data-reset-heading="basic" title="恢复默认标题" aria-label="恢复默认标题" hidden>↺</button>
+          <input class="heading-input" type="text" id="basicHeading" data-heading="basic" maxlength="40" autocomplete="off" spellcheck="false" data-t-aria="heading.basicAria">
+          <button type="button" class="heading-reset" data-reset-heading="basic" data-t-title="heading.reset" data-t-aria="heading.reset" hidden>↺</button>
         </h2>
-        <p>所有「必填」完成后才能「复制」「导出」</p>
+        <p data-t="basic.hint"></p>
       </div>
     </div>
 
     <div class="grid">
       <div class="field span-2" data-field="theme">
-        <label class="lbl" for="theme">会议主题 <span class="req">必填</span></label>
-        <input class="inp" type="text" id="theme" placeholder="例如：XX客户XX事项/XX项目XX事项……" autocomplete="off" spellcheck="false">
+        <label class="lbl" for="theme"><span data-t="field.theme"></span> <span class="req" data-t="field.required"></span></label>
+        <input class="inp" type="text" id="theme" data-t-ph="field.themePh" autocomplete="off" spellcheck="false">
         <p class="err-msg" hidden></p>
       </div>
 
       <div class="field" data-field="datetime">
-        <label class="lbl" for="datetime">会议时间 <span class="req">必填</span></label>
+        <label class="lbl" for="datetime"><span data-t="field.datetime"></span> <span class="req" data-t="field.required"></span></label>
         <input class="inp" type="date" id="datetime">
         <p class="err-msg" hidden></p>
       </div>
 
       <div class="field" data-field="place">
-        <label class="lbl" for="place">会议地点 <span class="req">必填</span></label>
-        <input class="inp" type="text" id="place" placeholder="例如：XX会议室/线上腾讯会议……" autocomplete="off">
+        <label class="lbl" for="place"><span data-t="field.place"></span> <span class="req" data-t="field.required"></span></label>
+        <input class="inp" type="text" id="place" data-t-ph="field.placePh" autocomplete="off">
         <p class="err-msg" hidden></p>
       </div>
 
       <div class="field" data-field="host">
-        <label class="lbl" for="host">主持人 <span class="tag-opt">选填</span></label>
-        <select class="inp select" id="host" aria-label="主持人，从参会人员中选择">
-          <option value="">未指定</option>
+        <label class="lbl" for="host"><span data-t="field.host"></span> <span class="tag-opt" data-t="field.optional"></span></label>
+        <select class="inp select" id="host" data-t-aria="field.hostAria">
+          <option value="" data-t="field.unset"></option>
         </select>
       </div>
 
       <div class="field" data-field="recorder">
-        <label class="lbl" for="recorder">记录人 <span class="tag-opt">选填</span></label>
-        <select class="inp select" id="recorder" aria-label="记录人，从参会人员中选择">
-          <option value="">未指定</option>
+        <label class="lbl" for="recorder"><span data-t="field.recorder"></span> <span class="tag-opt" data-t="field.optional"></span></label>
+        <select class="inp select" id="recorder" data-t-aria="field.recorderAria">
+          <option value="" data-t="field.unset"></option>
         </select>
       </div>
 
       <div class="field span-2" data-field="attendees">
-        <label class="lbl" for="tagInput">参会人员 <span class="req">必填</span><span class="hint-inline" id="attendeesCount"></span></label>
+        <label class="lbl" for="tagInput"><span data-t="field.attendees"></span> <span class="req" data-t="field.required"></span><span class="hint-inline" id="attendeesCount"></span></label>
         <div class="tags" id="attendees">
-          <input class="tag-input" type="text" id="tagInput" placeholder="例如：XX总/XX局……" autocomplete="off" spellcheck="false">
+          <input class="tag-input" type="text" id="tagInput" data-t-ph="field.attendeePh" autocomplete="off" spellcheck="false">
         </div>
-        <p class="hint">输入完成后「Enter」确认；支持一次输入多个，以「逗号」「顿号」「分号」隔开；确认时自动去重去空格</p>
+        <p class="hint" data-t="field.attendeeHint"></p>
         <p class="err-msg" hidden></p>
       </div>
 
       <div class="field" data-field="type">
-        <label class="lbl" for="type">会议类型 <span class="tag-opt">选填</span></label>
+        <label class="lbl" for="type"><span data-t="field.type"></span> <span class="tag-opt" data-t="field.optional"></span></label>
         <select class="inp select" id="type">
-          <option value="">不选择</option>
-          <option value="客户交流">客户交流</option>
-          <option value="项目推进">项目推进</option>
-          <option value="内部讨论">内部讨论</option>
-          <option value="其他">其他</option>
+          <option value="" data-t="field.typeNone"></option>
+          <option value="客户交流" data-t="typeOptions.customer"></option>
+          <option value="项目推进" data-t="typeOptions.project"></option>
+          <option value="内部讨论" data-t="typeOptions.internal"></option>
+          <option value="其他" data-t="typeOptions.other"></option>
         </select>
       </div>
 
       <div class="field" id="customTypeWrap" hidden>
-        <label class="lbl" for="customType">自定义会议类型 <span class="tag-opt">选填</span></label>
-        <input class="inp" type="text" id="customType" placeholder="例如：需求调研/商务谈判……" autocomplete="off">
+        <label class="lbl" for="customType"><span data-t="field.customType"></span> <span class="tag-opt" data-t="field.optional"></span></label>
+        <input class="inp" type="text" id="customType" data-t-ph="field.customTypePh" autocomplete="off">
       </div>
     </div>
   </section>
@@ -1185,16 +1637,16 @@ input[type="datetime-local"].inp {
       <span class="card-no" aria-hidden="true">2</span>
       <div class="card-title">
         <h2 class="card-heading" id="mainTitle">
-          <input class="heading-input" type="text" id="mainHeading" data-heading="main" value="会议主要内容" maxlength="40" autocomplete="off" spellcheck="false" aria-label="会议主要内容标题，可自定义修改">
-          <button type="button" class="heading-reset" data-reset-heading="main" title="恢复默认标题" aria-label="恢复默认标题" hidden>↺</button>
+          <input class="heading-input" type="text" id="mainHeading" data-heading="main" maxlength="40" autocomplete="off" spellcheck="false" data-t-aria="heading.mainAria">
+          <button type="button" class="heading-reset" data-reset-heading="main" data-t-title="heading.reset" data-t-aria="heading.reset" hidden>↺</button>
         </h2>
-        <p>至少填写一条；「Enter」换行；「Ctrl+Enter」添加一条；「复制」「导出」时自动忽略空条目</p>
+        <p data-t="main.hint"></p>
       </div>
     </div>
 
     <p class="section-error" hidden></p>
     <div class="list" id="mainList"></div>
-    <button type="button" class="add-btn" id="addMain">＋ 添加一条</button>
+    <button type="button" class="add-btn" id="addMain" data-t="main.add"></button>
     <p class="section-note" id="mainNote" hidden></p>
   </section>
 
@@ -1204,28 +1656,37 @@ input[type="datetime-local"].inp {
       <span class="card-no" aria-hidden="true">3</span>
       <div class="card-title">
         <h2 class="card-heading" id="taskTitle">
-          <input class="heading-input" type="text" id="taskHeading" data-heading="tasks" value="后续工作安排" maxlength="40" autocomplete="off" spellcheck="false" aria-label="后续工作安排标题，可自定义修改">
-          <button type="button" class="heading-reset" data-reset-heading="tasks" title="恢复默认标题" aria-label="恢复默认标题" hidden>↺</button>
+          <input class="heading-input" type="text" id="taskHeading" data-heading="tasks" maxlength="40" autocomplete="off" spellcheck="false" data-t-aria="heading.tasksAria">
+          <button type="button" class="heading-reset" data-reset-heading="tasks" data-t-title="heading.reset" data-t-aria="heading.reset" hidden>↺</button>
         </h2>
-        <p>选填；「Enter」换行；「Ctrl+Enter」添加一条；「复制」「导出」时自动忽略空条目</p>
+        <p data-t="tasks.hint"></p>
       </div>
     </div>
 
     <div class="list" id="taskList"></div>
-    <button type="button" class="add-btn" id="addTask">＋ 添加一条</button>
+    <button type="button" class="add-btn" id="addTask" data-t="tasks.add"></button>
     <p class="section-note" id="taskNote" hidden></p>
   </section>
 
-  <p class="page-foot">导出文件命名规则：会议日期_会议主题_会议纪要.扩展名</p>
+  <p class="page-foot" data-t="foot.note"></p>
   <noscript>
-    <p class="section-error">当前浏览器禁用了 JavaScript，本工具无法正常运行，请开启后刷新重试</p>
+    <p class="section-error" data-t="noscript.text"></p>
   </noscript>
 </main>
 
 <div class="mobile-bar">
-  <button type="button" class="btn primary" data-act="copy">复制</button>
-  <button type="button" class="btn" id="mMore">更多</button>
+  <button type="button" class="btn primary" data-act="copy" data-t="mobile.copy"></button>
+  <button type="button" class="btn ai-mobile" id="mAi" data-t="mobile.ai" data-t-title="ai.fabTitle" data-t-aria="aria.fab"></button>
+  <button type="button" class="btn" id="mMore" data-t="mobile.more"></button>
 </div>
+
+<button type="button" class="ai-fab" id="aiFab" data-t-title="ai.fabTitle" data-t-aria="aria.fab">
+  <svg class="ai-fab-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M11 3.6l1.5 4.3 4.3 1.5-4.3 1.5L11 15.2 9.5 10.9 5.2 9.4l4.3-1.5L11 3.6z" fill="currentColor"/>
+    <path d="M18.2 14.2l.85 2.45 2.45.85-2.45.85-.85 2.45-.85-2.45-2.45-.85 2.45-.85.85-2.45z" fill="currentColor" opacity=".72"/>
+  </svg>
+  <span class="ai-fab-text" data-t="ai.fab"></span>
+</button>
 
 <div class="toast-host" id="toastHost" aria-live="polite" aria-atomic="false"></div>
 <div id="modalHost"></div>
@@ -31458,6 +31919,504 @@ MAX: 9026 };
 </script>
 <script>
 /*
+ * strings.js — 界面文案的唯一来源（改文案只改这个文件）。
+ *
+ * 用法：
+ *   var T = window.MMGStrings.S;            // 取文案
+ *   var fill = window.MMGStrings.fill;      // 填占位符：fill(T.xxx.yyy, { n: 3 })
+ *
+ * 约定：
+ *   1. 每条文案上方或所在分组都有「位置」注释，说明它出现在页面的哪里；
+ *   2. 带 {占位符} 的文案必须用 fill() 填充，代码里不要手拼字符串；
+ *   3. 只放「给人看的字」，不要放数据值（例如会议类型的 option value、
+ *      localStorage 键名、接口地址、模型名）；
+ *   4. 章节默认标题（会议基本信息 / 会议主要内容 / 后续工作安排）属于
+ *      表单默认内容，放在 core.js 的 defaultHeadings()，不在这里；
+ *   5. 导出文件里的字段名与 AI 提示词属于文件内容 / 协议，放在 core.js；
+ *   6. 页面上的静态文字由 template.html 的 data-t 属性绑定，动态文字由
+ *      app.js / ai.js 读取本文件生成。
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.MMGStrings = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var S = {
+    /* ================================================================== *
+     * 1. 浏览器标签页与页面顶部
+     * ================================================================== */
+
+    page: {
+      // 位置：浏览器标签页标题
+      title: '会议纪要工具',
+      // 位置：<meta name="description">（分享卡片 / 搜索结果摘要）
+      tagline: '开箱即用 · 本地运行 · 自动缓存 · 智能填表 · 多种格式 · 一键导出'
+    },
+
+    header: {
+      // 位置：页头大标题下方的灰色小字
+      subtitle: '按照规范格式生成会议纪要'
+    },
+
+    notice: {
+      // 位置：页头下方的浅色说明条（锁图标右侧）
+      text: '开箱即用 · 本地运行 · 自动缓存 · 智能填表 · 多种格式 · 一键导出',
+      // 位置：说明条右侧的缓存状态（未保存过时）
+      saveLabel: '正在修改',
+      // 位置：说明条右侧的缓存状态（已保存过），{time} 为 HH:mm
+      savedAt: '已自动缓存 {time}',
+      // 位置：浏览器存储写满时的错误 Toast
+      saveFailed: '自动缓存失败，可能是浏览器存储空间已满'
+    },
+
+    /* ================================================================== *
+     * 2. 工具栏与底部操作栏
+     * ================================================================== */
+
+    toolbar: {
+      // 位置：桌面端右上角按钮（窄屏隐藏）
+      copy: '复制',
+      txt: '导出 TXT',
+      md: '导出 MD',
+      docx: '导出 DOCX',
+      sample: '示例',
+      clear: '清空',
+      // 位置：生成 DOCX 期间「导出 DOCX」按钮上的临时文字
+      exporting: '生成中……'
+    },
+
+    mobile: {
+      // 位置：窄屏底部固定操作栏（左「复制」、中「AI 填表」、右「更多」）
+      copy: '复制到剪贴板',
+      ai: 'AI 智能填表',
+      more: '更多'
+    },
+
+    sheet: {
+      // 位置：窄屏「更多」弹出的底部动作面板（从上到下）
+      txt: '导出 TXT',
+      md: '导出 MD',
+      docx: '导出 DOCX',
+      sample: '示例',
+      clear: '清空',
+      cancel: '取消'
+    },
+
+    /* ================================================================== *
+     * 3. 通用按钮与弹窗
+     * ================================================================== */
+
+    common: {
+      // 位置：所有弹窗的取消按钮（未单独指定时）
+      cancel: '取消',
+      // 位置：所有弹窗的确认按钮（未单独指定时）
+      confirm: '确定',
+      // 位置：只有一个按钮的提示弹窗
+      close: '关闭',
+      // 位置：Toast 上的撤销按钮
+      undo: '撤销',
+      // 位置：撤销完成后的 Toast
+      undone: '已恢复'
+    },
+
+    copy: {
+      // 位置：浏览器拦截剪贴板时弹出的「手动复制」弹窗标题
+      title: '手动复制',
+      // 位置：同上弹窗的说明文字
+      tip: '浏览器拦截了自动复制，请在下面文本框中「Ctrl+C」手动复制',
+      // 位置：同上弹窗里的「全选文本」按钮
+      selectAll: '全选文本'
+    },
+
+    /* ================================================================== *
+     * 4. 第 1 张卡片：会议基本信息
+     * ================================================================== */
+
+    basic: {
+      // 位置：卡片 1 标题下方的说明
+      hint: '所有「必填」完成后才能「复制」「导出」',
+      // 位置：「参会人员」标签右侧的人数，{n} 为已添加人数
+      count: '已添加 {n} 人'
+    },
+
+    field: {
+      // 位置：卡片 1 的字段标签（<label>）
+      theme: '会议主题',
+      datetime: '会议时间',
+      place: '会议地点',
+      host: '主持人',
+      recorder: '记录人',
+      attendees: '参会人员',
+      type: '会议类型',
+      customType: '自定义会议类型',
+      // 位置：对应输入框的占位提示（placeholder）
+      themePh: '例如：XX客户XX事项/XX项目XX事项……',
+      placePh: '例如：XX会议室/线上腾讯会议……',
+      attendeePh: '例如：XX总/XX局……',
+      customTypePh: '例如：需求调研/商务谈判……',
+      // 位置：主持人 / 记录人下拉框的无障碍标签
+      hostAria: '主持人，从参会人员中选择',
+      recorderAria: '记录人，从参会人员中选择',
+      // 位置：「参会人员」标签下方的操作说明
+      attendeeHint: '输入完成后「Enter」确认；支持一次输入多个，以「逗号」「顿号」「分号」隔开；确认时自动去重去空格',
+      // 位置：主持人 / 记录人下拉框里没有可选人员时的选项
+      noAttendees: '暂无参会人员',
+      // 位置：主持人 / 记录人下拉框的默认选项
+      unset: '未指定',
+      // 位置：会议类型下拉框的默认选项
+      typeNone: '不选择',
+      // 位置：字段标签后的红色 / 灰色小徽标
+      required: '必填',
+      optional: '选填'
+    },
+
+    // 位置：会议类型下拉框的选项（value 与文字相同，同时用于 AI 解析结果）
+    typeOptions: {
+      customer: '客户交流',
+      project: '项目推进',
+      internal: '内部讨论',
+      other: '其他'
+    },
+
+    /* ================================================================== *
+     * 5. 第 2 / 3 张卡片：主要内容与工作安排
+     * ================================================================== */
+
+    main: {
+      // 位置：卡片 2 标题下方的说明
+      hint: '至少填写一条；「Enter」换行；「Ctrl+Enter」添加一条；「复制」「导出」时自动忽略空条目',
+      // 位置：卡片 2 底部的添加按钮
+      add: '＋ 添加一条',
+      // 位置：卡片 2 底部提示，{n} 为将被忽略的空条目数
+      emptyNote: '有 {n} 条空条目将被忽略，不会写入「复制」文本、「导出」文件'
+    },
+
+    tasks: {
+      // 位置：卡片 3 标题下方的说明
+      hint: '选填；「Enter」换行；「Ctrl+Enter」添加一条；「复制」「导出」时自动忽略空条目',
+      // 位置：卡片 3 底部的添加按钮
+      add: '＋ 添加一条',
+      // 位置：卡片 3 底部提示，{n} 为将被忽略的空条目数
+      emptyNote: '有 {n} 条空条目将被忽略，不会写入「复制」文本、「导出」文件'
+    },
+
+    item: {
+      // 位置：条目右上角工具条的按钮与提示
+      up: '上移',
+      down: '下移',
+      delete: '删除',
+      // 位置：条目内的字段标签
+      title: '标题',
+      content: '内容',
+      owner: '负责人',
+      due: '截止时间',
+      // 位置：条目内输入框的占位提示
+      phMainTitle: '例如：讨论/要求/决议……',
+      phMainContent: '例如：讨论/要求/决议具体内容……',
+      phTaskTitle: '例如：计划/安排/待办……',
+      phTaskContent: '例如：计划/安排/待办具体内容……',
+      phOwner: '部门/人员',
+      // 位置：条目底部的灰色状态提示
+      statusEmpty: '空条目，「复制」「导出」时将自动忽略',
+      statusNoContent: '缺少内容，「复制」「导出」时将自动忽略',
+      statusNoItem: '缺少事项，「复制」「导出」时将自动忽略'
+    },
+
+    heading: {
+      // 位置：三张卡片标题输入框的无障碍标签
+      basicAria: '会议基本信息标题，可自定义修改',
+      mainAria: '会议主要内容标题，可自定义修改',
+      tasksAria: '后续工作安排标题，可自定义修改',
+      // 位置：标题旁「↺」按钮的提示（悬停）与无障碍标签
+      reset: '恢复默认标题'
+    },
+
+    /* ================================================================== *
+     * 6. 校验与导出提示
+     * ================================================================== */
+
+    validate: {
+      // 位置：字段下方的红色错误文字
+      theme: '请填写会议主题',
+      datetime: '请选择会议时间',
+      place: '请填写会议地点',
+      attendees: '请至少添加一位参会人员',
+      // 位置：卡片 2 顶部的红色错误文字
+      main: '请至少填写一条会议主要内容',
+      // 位置：校验失败时的汇总 Toast，{n} 为未完成项数
+      left: '还有 {n} 项「必填」未完成'
+    },
+
+    exportToast: {
+      // 位置：导出成功后的 Toast
+      txt: 'TXT 已导出',
+      md: 'MD 已导出',
+      docx: 'DOCX 已导出',
+      // 位置：DOCX 生成失败时的错误 Toast
+      docxFailed: 'DOCX 生成失败，请重试或改用 TXT/MD'
+    },
+
+    /* ================================================================== *
+     * 7. 各种 Toast 与二次确认弹窗
+     * ================================================================== */
+
+    toast: {
+      // 位置：复制成功
+      copied: '已复制到剪贴板',
+      // 位置：点「示例」填充完成
+      sampleFilled: '已填充示例',
+      // 位置：点「清空」完成
+      cleared: '已清空表单',
+      // 位置：刷新页面恢复草稿
+      restored: '已恢复上次编辑',
+      // 位置：删除条目后的 Toast（分主要内容和后续工作安排）
+      deletedMain: '已删除一条会议主要内容',
+      deletedTask: '已删除一条后续工作安排'
+    },
+
+    confirm: {
+      // 位置：已有内容时点「示例」的二次确认
+      sampleTitle: '覆盖当前内容？',
+      sampleBody: '填充示例会覆盖掉当前已填写内容，此操作不可撤销！',
+      sampleOk: '覆盖',
+      // 位置：点「清空」的二次确认
+      clearTitle: '清空所有内容？',
+      clearBody: '表单内容与本地缓存都会被清空，此操作不可撤销！',
+      clearOk: '清空'
+    },
+
+    /* ================================================================== *
+     * 8. 页面底部
+     * ================================================================== */
+
+    foot: {
+      // 位置：表单最下方的灰色说明
+      note: '导出文件命名规则：会议日期_会议主题_会议纪要.扩展名'
+    },
+
+    noscript: {
+      // 位置：浏览器禁用 JavaScript 时显示的红色提示
+      text: '浏览器禁用了 JavaScript，本工具无法正常运行，请开启后刷新重试'
+    },
+
+    aria: {
+      // 位置：参会人员标签上的「×」按钮，{name} 为人员姓名
+      removeAttendee: '删除 {name}',
+      // 位置：右下角浮动按钮的无障碍标签（悬停提示见 ai.fabTitle）
+      fab: 'AI 智能填表：粘贴会议记录，自动填入表单'
+    },
+
+    /* ================================================================== *
+     * 9. 「示例」按钮填充的演示内容（不是界面文案，但同属展示文字）
+     * ================================================================== */
+
+    sample: {
+      theme: '财金互动政策线上化思路交流',
+      place: '市财政局3F-301会议室',
+      host: '局长',
+      recorder: '项目经理',
+      attendees: ['局长', '科长', '商务经理', '项目经理'],
+      // 位置：示例的会议类型，须与 typeOptions 中的值一致
+      type: '客户交流',
+      main: [
+        {
+          title: '交流背景',
+          content: '旧的财金互动政策即将到期，新的财金互动政策即将印发，新政中对于奖补贴息、风险补偿、应急转贷有以下要求：……'
+        },
+        {
+          title: '客户要求',
+          content: '客户希望能够在新政印发前后，上线财金互动政策线上化系统，包括以下功能：……'
+        }
+      ],
+      tasks: [
+        {
+          title: '需求调研',
+          item: '根据客户提供新政征求意见稿形成解决方案，需求调研后形成需求说明书……',
+          owner: '项目经理，产品经理'
+        },
+        {
+          title: '商务谈判',
+          item: '基于需求说明书进行成本测算，与客户协商预留明年预算……',
+          owner: '项目经理，产品经理'
+        }
+      ]
+    },
+
+    /* ================================================================== *
+     * 10. AI 智能填表（右下角浮动按钮 → 对话框）
+     * ================================================================== */
+
+    ai: {
+      // 位置：右下角浮动按钮
+      fab: 'AI 智能填表',
+      fabTitle: 'AI 智能填表',
+
+      // 位置：对话框标题栏
+      title: 'AI 智能填表',
+      close: '关闭',
+
+      setup: {
+        // 位置：配置页顶部说明（两种状态）
+        leadNew: '粘贴会议记录，由 DeepSeek 解析后自动填入表单\n未配置 API Key，请先配置',
+        leadSaved: '粘贴会议记录，由 DeepSeek 解析后自动填入表单\n已配置 API Key，可更换或清除',
+        // 位置：配置页的输入框标签
+        keyLabel: 'DeepSeek API Key',
+        // 位置：配置页的输入框占位提示
+        keyPhNew: 'sk-…',
+        keyPhSaved: '已配置：{masked}（留空则不修改）',
+        // 位置：配置页输入框下方的隐私说明（必须写明明文保存与发送给 DeepSeek）
+        note:
+          'API Key 只保存在本地浏览器\n' +
+          '解析会议记录时，文本会直接发送给 DeepSeek 官方接口（api.deepseek.com），不会传给第三方服务器',
+        // 位置：配置页「如何获取 API Key？」折叠区（内容为 HTML）
+        help:
+          '<summary>如何获取 API Key？</summary>' +
+          '<p>登录 platform.deepseek.com，在「API keys」页面创建一个 API Key（形如「sk-…」的字符串）\n' +
+          'API Key 等同于账户凭据，请勿分享给他人！</p>',
+        // 位置：配置页输入框下方的红色错误文字
+        errEmpty: '请填写 API Key',
+        errFormat: 'API Key 格式不正确，请检查是否复制完整',
+        errStorage: '浏览器禁止了本地存储，API Key 无法保存',
+        // 位置：保存 / 清除成功后的 Toast
+        saved: '已配置 API Key',
+        cleared: '已清除 API Key',
+        // 位置：配置页底部按钮
+        clear: '清除 API Key',
+        back: '返回',
+        cancel: '取消',
+        save: '保存'
+      },
+
+      input: {
+        // 位置：粘贴页顶部的 Key 状态条，{masked} 为打码后的 Key
+        keybar: '已配置 API Key：{masked}',
+        // 位置：同上状态条右侧的「更换」按钮
+        change: '更换',
+        // 位置：粘贴框的占位提示
+        placeholder: '请先粘贴会议记录……\n（支持速记、聊天记录、要点罗列等任意格式）',
+        // 位置：粘贴框下方的操作提示
+        hint: '「Enter」解析；「Shift+Enter」换行',
+        // 位置：粘贴框下方的说明
+        note: '解析结果先预览、勾选后再填入表单',
+        // 位置：粘贴框右下角的字数统计（空文本时）
+        countZero: '0 字',
+        // 位置：粘贴框右下角的字数统计（{n} 为当前字数）
+        count: '{n} 字',
+        // 位置：粘贴页底部按钮
+        parse: '解析',
+        close: '关闭',
+        // 位置：没粘贴文字就点解析时的错误 Toast
+        empty: '请先粘贴会议记录'
+      },
+
+      busy: {
+        // 位置：请求进行中的等待页
+        title: '正在解析会议记录……',
+        sub: '通常需要 5–20 秒，请勿关闭页面',
+        note: '如果长时间无响应，可以取消后检查网络，或将长文本分段粘贴',
+        cancel: '取消'
+      },
+
+      preview: {
+        // 位置：预览页顶部的识别结果汇总
+        lead: '已识别到 {fields} 项会议基本信息、{main} 条会议主要内容、{tasks} 条后续工作安排\n可取消勾选不需要的项',
+        // 位置：一个字段都没识别到时的提示
+        empty: '未识别到可填入内容，返回后可补充更完整的会议记录再试',
+        // 位置：预览分组的标题（与卡片标题保持一致的叫法）
+        groupBasic: '会议基本信息',
+        groupMain: '会议主要内容',
+        groupTasks: '后续工作安排',
+        // 位置：分组标题右侧的条数，{n} 为条数
+        groupCount: '{n} 项',
+        // 位置：分组右上角的批量勾选按钮（两种状态）
+        selectNone: '全不选',
+        selectAll: '全选',
+        // 位置：字段没识别到值时显示的灰字
+        unrecognized: '未识别',
+        // 位置：条目没有标题时显示的占位
+        noTitle: '（无标题）',
+        // 位置：条目下方的负责人 / 截止时间
+        owner: '负责人：{name}',
+        due: '截止时间：{date}',
+        // 位置：预览页底部的「填入方式」
+        modeTitle: '填入方式',
+        mergeLabel: '合并（推荐）',
+        mergeHint: '「会议基本信息」合并当前内容，「会议主要内容」「后续工作安排」追加到当前内容末尾',
+        replaceLabel: '覆盖',
+        replaceHint: '「会议基本信息」覆盖当前内容，「会议主要内容」「后续工作安排」替换当前内容',
+        // 位置：预览页底部按钮
+        fill: '填入表单',
+        fillCount: '填入表单（{n} 项）',
+        back: '返回修改',
+        // 位置：一项都没勾选就点填入时的错误 Toast
+        noPick: '请至少勾选一项'
+      },
+
+      // 位置：文本超过 10 万字符时的二次确认
+      longConfirm: {
+        title: '文本较长',
+        body: '当前会议记录约 {n} 字，解析可能需要更久，也会消耗更多 token\n确定继续吗？',
+        ok: '继续解析',
+        cancel: '再改改'
+      },
+
+      errors: {
+        // 位置：请求失败时，粘贴框下方的红色错误块
+        badResponse: '接口返回异常，请稍后重试',
+        truncated: '输出被截断，建议把会议记录分段后再解析',
+        filtered: '内容未通过审核，请调整文本后重试',
+        emptyContent: '模型没有返回内容，请重试',
+        parseFailed: '解析失败，请重试',
+        noPlan: '未识别到可填入内容，返回后可补充更完整的会议记录再试',
+        timeout: '解析超时（60 秒），请稍后重试，或把会议记录分段粘贴',
+        cancelled: '已取消解析',
+        network: '网络请求失败：请检查网络连接\n如果使用了拦截类插件，请允许本页面访问 api.deepseek.com',
+        // 位置：按 HTTP 状态码给出的错误提示
+        http400: '请求被拒绝，可能是文本过长或内容格式异常',
+        http401: 'API Key 无效或已失效，请重新配置',
+        http402: '账户余额不足，请到 DeepSeek 开放平台充值',
+        http404: '接口地址不可用，请稍后重试',
+        http413: '文本过长，请减少内容后重试',
+        http422: '请求参数有误，请稍后重试',
+        http429: '请求过于频繁，请稍等片刻再试',
+        http500: 'DeepSeek 服务暂时不可用，请稍后重试',
+        http504: 'DeepSeek 服务超时，请稍后重试',
+        // 位置：未列出的状态码，{status} 为数字
+        httpOther: '请求失败（HTTP {status}），请稍后重试'
+      },
+
+      fill: {
+        // 位置：填入成功 Toast 里的分项统计，{n} 为数量
+        fields: '会议基本信息 {n} 项',
+        main: '会议主要内容 {n} 条',
+        tasks: '后续工作安排 {n} 条',
+        // 位置：填入成功 Toast，{parts} 为上面三项用「、」连接
+        done: '已填入：{parts}',
+        // 位置：没有可填内容时的 Toast
+        nothing: '没有可填入内容',
+        // 位置：填入成功 Toast 上的撤销按钮与撤销完成提示
+        undo: '撤销',
+        undone: '已撤销'
+      }
+    }
+  };
+
+  /** 把 {name} 占位符替换成变量值；缺失的变量原样保留，便于发现漏传 */
+  function fill(template, vars) {
+    if (template == null) return '';
+    return String(template).replace(/\{(\w+)\}/g, function (match, key) {
+      return vars && vars[key] != null ? String(vars[key]) : match;
+    });
+  }
+
+  return { S: S, fill: fill };
+});
+
+</script>
+<script>
+/*
  * core.js — 与 DOM 无关的纯逻辑：数据归一化、TXT / Markdown / DOCX 生成。
  * 浏览器中挂到 window.MMG；Node 中可用于单元测试（module.exports）。
  */
@@ -31934,6 +32893,402 @@ MAX: 9026 };
     return Packer.toBlob(doc);
   }
 
+  /* ------------------------------------------------------------------ *
+   * AI 智能填表（纯逻辑：提示词、结果解析、预览计划、合并。网络与 DOM 在 ai.js）
+   * ------------------------------------------------------------------ */
+
+  var AI_MAX_TEXT = 100000; // 超过此长度提示用户确认，不截断
+  var AI_TYPES = ['客户交流', '项目推进', '内部讨论', '其他'];
+  var AI_MAX_MAIN = 30;
+  var AI_MAX_TASKS = 30;
+  var AI_FIELD_LABELS = {
+    theme: '会议主题',
+    datetime: '会议时间',
+    place: '会议地点',
+    host: '主持人',
+    recorder: '记录人',
+    attendees: '参会人员',
+    type: '会议类型'
+  };
+  var AI_FIELD_KEYS = ['theme', 'datetime', 'place', 'host', 'recorder', 'attendees', 'type'];
+  var WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+  var aiIdSeed = 0;
+  function aiId(prefix) {
+    aiIdSeed += 1;
+    return prefix + Date.now().toString(36) + aiIdSeed.toString(36);
+  }
+
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function weekdayOf(dateStr) {
+    var m = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return WEEKDAYS[d.getDay()] || '';
+  }
+
+  /** 构造发送给模型的 messages；prompt 中必须出现「json」，否则 JSON 模式可能返回空内容 */
+  function aiMessages(text, opts) {
+    var o = opts || {};
+    var today = /^\d{4}-\d{2}-\d{2}$/.test(String(o.today || '')) ? o.today : todayISO();
+    var weekday = o.weekday || weekdayOf(today);
+    var body = String(text == null ? '' : text).trim();
+
+    var system = [
+      '你是会议纪要整理助手。把用户提供的会议记录整理成结构化数据，只输出一个 json 对象。',
+      '',
+      'json 对象的字段（键名固定，不要输出其他字段）：',
+      '{',
+      '  "theme": "会议主题",',
+      '  "datetime": "YYYY-MM-DD",',
+      '  "place": "会议地点",',
+      '  "host": "主持人",',
+      '  "recorder": "记录人",',
+      '  "attendees": ["参会人员1", "参会人员2"],',
+      '  "type": "客户交流 或 项目推进 或 内部讨论 或 其他，无法判断时为空字符串",',
+      '  "main": [{"title": "小标题，不超过 12 字", "content": "讨论内容"}],',
+      '  "tasks": [{"title": "工作事项，不超过 12 字", "item": "具体要做的事", "owner": "负责人", "due": "YYYY-MM-DD"}]',
+      '}',
+      '',
+      '规则：',
+      '1. 只提取原文明确出现的信息。原文没有的字段一律留空字符串 ""，数组留空 []，绝不能猜测或编造。',
+      '2. 会议时间、截止时间必须换算成绝对日期 YYYY-MM-DD。今天是 ' + today + '（' + weekday + '）；出现「下周三」「月底前」「两周后」等相对说法时据此换算，无法确定就留空。',
+      '3. "type" 只能是 客户交流 / 项目推进 / 内部讨论 / 其他 之一；原文没有明确说明会议性质时留空字符串。',
+      '4. "attendees" 写参会人员的姓名或「姓名（单位）」，按原文拆分，不要重复；"host"、"recorder" 若能从原文判断，必须同时出现在 attendees 中。',
+      '5. "main" 按原文讨论顺序整理，一条对应一个议题或一类结论；content 可以有多行，用 \\n 分隔。把口语整理成书面语，但不得改变原意、不得添加原文没有的事实。',
+      '6. "tasks" 只收录原文明确安排出去的后续工作；没有明确负责人时 owner 留空，没有明确时间时 due 留空。',
+      '7. 输出必须是合法 json，不要加 ```json 代码块，不要输出 JSON 以外的任何文字。'
+    ].join('\n');
+
+    var user = '以下是一次会议的记录原文，请按要求整理成 json：\n\n<会议记录>\n' + body + '\n</会议记录>';
+
+    return [
+      { role: 'system', content: system },
+      { role: 'user', content: user }
+    ];
+  }
+
+  function aiClean(v, max) {
+    if (v == null || typeof v === 'object') return '';
+    return String(v).replace(/\s+/g, ' ').trim().slice(0, max);
+  }
+
+  function aiCleanMultiline(v, max) {
+    if (v == null || typeof v === 'object') return '';
+    return String(v)
+      .replace(/\r\n?/g, '\n')
+      .split('\n')
+      .map(function (line) { return line.replace(/\s+$/, ''); })
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+      .slice(0, max);
+  }
+
+  /** 只接受真实存在的 YYYY-MM-DD；模型可能返回「2026年12月3日」等写法，一并兼容 */
+  function aiDate(v) {
+    var s = aiClean(v, 40);
+    var m = s.match(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
+    if (!m) return '';
+    var y = Number(m[1]);
+    var mo = Number(m[2]);
+    var d = Number(m[3]);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return '';
+    return y + '-' + pad2(mo) + '-' + pad2(d);
+  }
+
+  function aiPeople(v) {
+    var arr = [];
+    if (Array.isArray(v)) arr = v.slice(0, 60);
+    else if (typeof v === 'string') arr = v.split(/[、,，;；\/\n]+/);
+    var out = [];
+    arr.forEach(function (x) {
+      var name = aiClean(x, 40);
+      if (name && out.indexOf(name) === -1) out.push(name);
+    });
+    return out.slice(0, 50);
+  }
+
+  function aiCountFields(fields) {
+    var n = 0;
+    ['theme', 'datetime', 'place', 'host', 'recorder'].forEach(function (key) {
+      if (fields[key]) n += 1;
+    });
+    if (fields.attendees.length) n += 1;
+    if (fields.type) n += 1;
+    return n;
+  }
+
+  /** 把模型返回的 JSON 对象归一化成可信的结构；缺字段、类型不对都不会抛错 */
+  function aiNormalize(data) {
+    var source = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+
+    var fields = {
+      theme: aiClean(source.theme, 120),
+      datetime: aiDate(source.datetime),
+      place: aiClean(source.place, 120),
+      host: aiClean(source.host, 40),
+      recorder: aiClean(source.recorder, 40),
+      attendees: aiPeople(source.attendees),
+      type: '',
+      customType: ''
+    };
+
+    var rawType = aiClean(source.type, 20);
+    if (rawType) {
+      if (rawType === '其他') {
+        fields.type = '其他';
+      } else if (AI_TYPES.indexOf(rawType) > -1) {
+        fields.type = rawType;
+      } else {
+        // 模型给了枚举之外的类型（如「需求调研」）：归到「其他」并保留原文
+        fields.type = '其他';
+        fields.customType = rawType;
+      }
+    }
+
+    // 主持人 / 记录人必须是参会人员，否则下拉框选不中
+    if (fields.host && fields.attendees.indexOf(fields.host) === -1) fields.attendees.unshift(fields.host);
+    if (fields.recorder && fields.attendees.indexOf(fields.recorder) === -1) fields.attendees.push(fields.recorder);
+
+    var main = [];
+    (Array.isArray(source.main) ? source.main : []).forEach(function (it) {
+      if (main.length >= AI_MAX_MAIN) return;
+      var title = '';
+      var content = '';
+      if (typeof it === 'string') {
+        content = aiCleanMultiline(it, 4000);
+      } else if (it && typeof it === 'object') {
+        title = aiClean(it.title, 40);
+        content = aiCleanMultiline(it.content != null ? it.content : it.detail, 4000);
+      }
+      if (!content && title) {
+        content = title; // 只有标题没有内容时，把标题当内容，避免整条被丢掉
+        title = '';
+      }
+      if (!content) return;
+      main.push({ title: title, content: content });
+    });
+
+    var tasks = [];
+    (Array.isArray(source.tasks) ? source.tasks : []).forEach(function (it) {
+      if (tasks.length >= AI_MAX_TASKS) return;
+      var title = '';
+      var item = '';
+      var owner = '';
+      var due = '';
+      if (typeof it === 'string') {
+        item = aiCleanMultiline(it, 1000);
+      } else if (it && typeof it === 'object') {
+        title = aiClean(it.title, 40);
+        var rawItem = it.item != null ? it.item : it.content;
+        item = aiCleanMultiline(rawItem, 1000);
+        owner = aiClean(it.owner, 60);
+        due = aiDate(it.due);
+      }
+      if (!item && title) {
+        item = title;
+        title = '';
+      }
+      if (!item) return;
+      tasks.push({ title: title, item: item, owner: owner, due: due });
+    });
+
+    var counts = {
+      fields: aiCountFields(fields),
+      main: main.length,
+      tasks: tasks.length
+    };
+    counts.total = counts.fields + counts.main + counts.tasks;
+
+    return { fields: fields, main: main, tasks: tasks, counts: counts };
+  }
+
+  /**
+   * 解析模型返回的 message.content。
+   * 兼容：空内容、Markdown 代码块围栏、前后多余文字（取首个 { 到末个 }）。
+   * 解析失败抛出带中文说明的 Error，由界面层展示。
+   */
+  function aiParseResponse(content) {
+    var raw = String(content == null ? '' : content).replace(/^\uFEFF/, '').trim();
+    if (!raw) throw new Error('模型没有返回内容，请重试');
+
+    var fence = raw.match(/^```[a-zA-Z]*\s*([\s\S]*?)\s*```$/);
+    if (fence) raw = fence[1].trim();
+
+    if (raw.charAt(0) !== '{') {
+      var start = raw.indexOf('{');
+      var end = raw.lastIndexOf('}');
+      if (start === -1 || end <= start) throw new Error('模型返回的内容不是 JSON，请重试');
+      raw = raw.slice(start, end + 1);
+    }
+
+    var data;
+    try {
+      data = JSON.parse(raw);
+    } catch (e) {
+      throw new Error('模型返回的 JSON 无法解析，请重试');
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('模型返回的 JSON 结构不正确，请重试');
+    }
+    return aiNormalize(data);
+  }
+
+  /** 预览计划：界面按这里的顺序渲染勾选项；id 用于「合并」时挑选 */
+  function aiPlan(parsed) {
+    var f = parsed.fields;
+    var fields = AI_FIELD_KEYS.map(function (key) {
+      var value = '';
+      if (key === 'attendees') value = f.attendees.join('、');
+      else if (key === 'type') value = f.type === '其他' && f.customType ? '其他（' + f.customType + '）' : f.type;
+      else value = f[key] || '';
+      return {
+        id: 'f:' + key,
+        key: key,
+        label: AI_FIELD_LABELS[key],
+        value: value,
+        empty: !value
+      };
+    });
+
+    var main = parsed.main.map(function (it, i) {
+      return { id: 'm:' + i, index: i, title: it.title, content: it.content };
+    });
+    var tasks = parsed.tasks.map(function (it, i) {
+      return { id: 't:' + i, index: i, title: it.title, item: it.item, owner: it.owner, due: it.due };
+    });
+
+    return { fields: fields, main: main, tasks: tasks, counts: parsed.counts, total: parsed.counts.total };
+  }
+
+  /**
+   * 按勾选结果把解析数据合并进 state，返回新 state（不改原对象，便于「撤销」）。
+   * opts.mode: 'merge'（追加列表、字段只覆盖识别到的）| 'replace'（列表整体替换）
+   * opts.picked: 选中的计划项 id 数组；不传 = 全选
+   */
+  function aiMerge(state, parsed, opts) {
+    var o = opts || {};
+    var mode = o.mode === 'replace' ? 'replace' : 'merge';
+    var picked = Array.isArray(o.picked) ? o.picked : null;
+    function on(id) {
+      return !picked || picked.indexOf(id) > -1;
+    }
+
+    var s = state || {};
+    var f = parsed.fields;
+
+    var src = {
+      theme: String(s.theme || ''),
+      datetime: formatDate(s.datetime),
+      place: String(s.place || ''),
+      host: String(s.host || ''),
+      recorder: String(s.recorder || ''),
+      attendees: [],
+      type: String(s.type || ''),
+      customType: String(s.customType || '')
+    };
+    (Array.isArray(s.attendees) ? s.attendees : []).forEach(function (name) {
+      var clean = String(name || '').trim();
+      if (clean && src.attendees.indexOf(clean) === -1) src.attendees.push(clean);
+    });
+
+    var applied = { fields: 0, main: 0, tasks: 0 };
+
+    if (on('f:theme') && f.theme) { src.theme = f.theme; applied.fields += 1; }
+    if (on('f:datetime') && f.datetime) { src.datetime = f.datetime; applied.fields += 1; }
+    if (on('f:place') && f.place) { src.place = f.place; applied.fields += 1; }
+    if (on('f:host') && f.host) { src.host = f.host; applied.fields += 1; }
+    if (on('f:recorder') && f.recorder) { src.recorder = f.recorder; applied.fields += 1; }
+    if (on('f:attendees') && f.attendees.length) {
+      if (mode === 'replace') {
+        src.attendees = f.attendees.slice();
+      } else {
+        f.attendees.forEach(function (name) {
+          if (src.attendees.indexOf(name) === -1) src.attendees.push(name);
+        });
+      }
+      applied.fields += 1;
+    }
+    if (on('f:type') && f.type) {
+      src.type = f.type;
+      src.customType = f.type === '其他' ? f.customType : '';
+      applied.fields += 1;
+    }
+
+    // 主持人 / 记录人必须在参会人员中，否则下拉框会丢值
+    [src.host, src.recorder].forEach(function (name) {
+      if (name && src.attendees.indexOf(name) === -1) src.attendees.push(name);
+    });
+
+    var pickedMain = parsed.main
+      .filter(function (it, i) { return on('m:' + i); })
+      .map(function (it) {
+        return { id: aiId('m'), title: it.title, content: it.content };
+      });
+    var baseMain = (Array.isArray(s.main) ? s.main : [])
+      .filter(function (it) {
+        return it && (String(it.title || '').trim() || String(it.content || '').trim());
+      })
+      .map(function (it) {
+        return {
+          id: String(it.id || aiId('m')),
+          title: String(it.title || ''),
+          content: String(it.content || '')
+        };
+      });
+    var nextMain = mode === 'replace' ? pickedMain : baseMain.concat(pickedMain);
+    if (!nextMain.length) nextMain = [{ id: aiId('m'), title: '', content: '' }];
+    applied.main = pickedMain.length;
+
+    var pickedTasks = parsed.tasks
+      .filter(function (it, i) { return on('t:' + i); })
+      .map(function (it) {
+        return { id: aiId('t'), title: it.title, item: it.item, owner: it.owner, due: it.due };
+      });
+    var baseTasks = (Array.isArray(s.tasks) ? s.tasks : [])
+      .filter(function (it) {
+        return it && (String(it.title || '').trim() || String(it.item || '').trim());
+      })
+      .map(function (it) {
+        return {
+          id: String(it.id || aiId('t')),
+          title: String(it.title || ''),
+          item: String(it.item || ''),
+          owner: String(it.owner || ''),
+          due: String(it.due || '')
+        };
+      });
+    var nextTasks = mode === 'replace' ? pickedTasks : baseTasks.concat(pickedTasks);
+    if (!nextTasks.length) nextTasks = [{ id: aiId('t'), title: '', item: '', owner: '', due: '' }];
+    applied.tasks = pickedTasks.length;
+
+    return {
+      state: {
+        v: 1,
+        theme: src.theme,
+        datetime: src.datetime,
+        place: src.place,
+        host: src.host,
+        recorder: src.recorder,
+        attendees: src.attendees,
+        type: src.type,
+        customType: src.customType,
+        headings: normalizeHeadings(s.headings),
+        main: nextMain,
+        tasks: nextTasks
+      },
+      applied: applied,
+      mode: mode
+    };
+  }
+
   return {
     ILLEGAL_FILENAME: ILLEGAL_FILENAME,
     formatDate: formatDate,
@@ -31945,7 +33300,12 @@ MAX: 9026 };
     buildFilename: buildFilename,
     buildTxt: buildTxt,
     buildMarkdown: buildMarkdown,
-    buildDocx: buildDocx
+    buildDocx: buildDocx,
+    AI_MAX_TEXT: AI_MAX_TEXT,
+    aiMessages: aiMessages,
+    aiParseResponse: aiParseResponse,
+    aiPlan: aiPlan,
+    aiMerge: aiMerge
   };
 });
 
@@ -31959,6 +33319,9 @@ MAX: 9026 };
   'use strict';
 
   var MMG = window.MMG;
+  var MMGStrings = window.MMGStrings;
+  var T = MMGStrings.S;
+  var fill = MMGStrings.fill;
   var LS_KEY = 'mmg:draft:v1';
   var SAVE_DELAY = 300;
   var DEFAULT_HEADINGS = MMG.defaultHeadings();
@@ -32125,7 +33488,7 @@ MAX: 9026 };
       lastSavedAt = new Date();
       updateSaveLabel();
     } catch (e) {
-      toast('本地保存失败，可能是浏览器存储空间已满', { type: 'error' });
+      toast(T.notice.saveFailed, { type: 'error' });
     }
   }
 
@@ -32150,10 +33513,12 @@ MAX: 9026 };
   function updateSaveLabel() {
     if (!els.saveLabel) return;
     if (!lastSavedAt) {
-      els.saveLabel.textContent = '修改自动保存在本地';
+      els.saveLabel.textContent = T.notice.saveLabel;
       return;
     }
-    els.saveLabel.textContent = '已自动保存 ' + pad2(lastSavedAt.getHours()) + ':' + pad2(lastSavedAt.getMinutes());
+    els.saveLabel.textContent = fill(T.notice.savedAt, {
+      time: pad2(lastSavedAt.getHours()) + ':' + pad2(lastSavedAt.getMinutes())
+    });
   }
 
   /* ------------------------------------------------------------------ *
@@ -32236,14 +33601,14 @@ MAX: 9026 };
         cancelBtn = document.createElement('button');
         cancelBtn.type = 'button';
         cancelBtn.className = 'btn';
-        cancelBtn.textContent = opts.cancelText || '取消';
+        cancelBtn.textContent = opts.cancelText || T.common.cancel;
         actions.appendChild(cancelBtn);
       }
 
       var okBtn = document.createElement('button');
       okBtn.type = 'button';
       okBtn.className = 'btn ' + (opts.danger ? 'danger' : 'primary');
-      okBtn.textContent = opts.confirmText || '确定';
+      okBtn.textContent = opts.confirmText || T.common.confirm;
       actions.appendChild(okBtn);
 
       dialog.appendChild(title);
@@ -32291,7 +33656,7 @@ MAX: 9026 };
     var wrap = document.createElement('div');
     var tip = document.createElement('p');
     tip.className = 'modal-tip';
-    tip.textContent = '浏览器拦截了自动复制。请在下面的文本框中按 Ctrl+C（Mac 为 ⌘+C）复制：';
+    tip.textContent = T.copy.tip;
     var ta = document.createElement('textarea');
     ta.className = 'inp copy-area';
     ta.readOnly = true;
@@ -32300,7 +33665,7 @@ MAX: 9026 };
     var selectBtn = document.createElement('button');
     selectBtn.type = 'button';
     selectBtn.className = 'btn small';
-    selectBtn.textContent = '全选文本';
+    selectBtn.textContent = T.copy.selectAll;
     selectBtn.addEventListener('click', function () {
       ta.focus();
       ta.select();
@@ -32310,9 +33675,9 @@ MAX: 9026 };
     wrap.appendChild(selectBtn);
 
     openModal({
-      title: '手动复制',
+      title: T.copy.title,
       body: wrap,
-      confirmText: '关闭',
+      confirmText: T.common.close,
       cancelText: null,
       onMount: function () {
         setTimeout(function () {
@@ -32344,7 +33709,7 @@ MAX: 9026 };
       var x = document.createElement('button');
       x.type = 'button';
       x.className = 'tag-x';
-      x.setAttribute('aria-label', '删除 ' + name);
+      x.setAttribute('aria-label', fill(T.aria.removeAttendee, { name: name }));
       x.textContent = '×';
       x.addEventListener('click', function () {
         state.attendees.splice(index, 1);
@@ -32358,7 +33723,7 @@ MAX: 9026 };
       box.insertBefore(tag, inputNode);
     });
     els.attendeesCount.textContent = state.attendees.length
-      ? '已添加 ' + state.attendees.length + ' 人'
+      ? fill(T.basic.count, { n: state.attendees.length })
       : '';
     renderRoleOptions();
   }
@@ -32379,7 +33744,7 @@ MAX: 9026 };
       sel.innerHTML = '';
       var blank = document.createElement('option');
       blank.value = '';
-      blank.textContent = state.attendees.length ? '未指定' : '暂无参会人员';
+      blank.textContent = state.attendees.length ? T.field.unset : T.field.noAttendees;
       sel.appendChild(blank);
       state.attendees.forEach(function (name) {
         var opt = document.createElement('option');
@@ -32419,8 +33784,8 @@ MAX: 9026 };
   function mainStatus(it) {
     var hasTitle = String(it.title || '').trim().length > 0;
     var hasContent = String(it.content || '').trim().length > 0;
-    if (!hasTitle && !hasContent) return { key: 'empty', msg: '空条目，导出时将忽略' };
-    if (!hasContent) return { key: 'no-content', msg: '缺少内容，导出时将忽略' };
+    if (!hasTitle && !hasContent) return { key: 'empty', msg: T.item.statusEmpty };
+    if (!hasContent) return { key: 'no-content', msg: T.item.statusNoContent };
     return { key: 'ok', msg: '' };
   }
 
@@ -32431,8 +33796,8 @@ MAX: 9026 };
       return String(v || '').trim().length > 0;
     });
     return others
-      ? { key: 'no-item', msg: '缺少事项，导出时将忽略' }
-      : { key: 'empty', msg: '空条目，导出时将忽略' };
+      ? { key: 'no-item', msg: T.item.statusNoItem }
+      : { key: 'empty', msg: T.item.statusEmpty };
   }
 
   function refreshStatuses() {
@@ -32448,7 +33813,7 @@ MAX: 9026 };
     });
     els.mainNote.hidden = mainEmpty === 0;
     els.mainNote.textContent = mainEmpty
-      ? '有 ' + mainEmpty + ' 条空条目将被忽略，不会写入导出文件'
+      ? fill(T.main.emptyNote, { n: mainEmpty })
       : '';
 
     var taskEmpty = 0;
@@ -32463,7 +33828,7 @@ MAX: 9026 };
     });
     els.taskNote.hidden = taskEmpty === 0;
     els.taskNote.textContent = taskEmpty
-      ? '有 ' + taskEmpty + ' 条空条目将被忽略，不会写入导出文件'
+      ? fill(T.tasks.emptyNote, { n: taskEmpty })
       : '';
   }
 
@@ -32484,8 +33849,8 @@ MAX: 9026 };
     up.type = 'button';
     up.className = 'icon-btn';
     up.dataset.move = 'up';
-    up.title = '上移';
-    up.setAttribute('aria-label', '上移');
+    up.title = T.item.up;
+    up.setAttribute('aria-label', T.item.up);
     up.textContent = '↑';
     up.disabled = index === 0;
 
@@ -32493,8 +33858,8 @@ MAX: 9026 };
     down.type = 'button';
     down.className = 'icon-btn';
     down.dataset.move = 'down';
-    down.title = '下移';
-    down.setAttribute('aria-label', '下移');
+    down.title = T.item.down;
+    down.setAttribute('aria-label', T.item.down);
     down.textContent = '↓';
     down.disabled = index === total - 1;
 
@@ -32502,7 +33867,7 @@ MAX: 9026 };
     del.type = 'button';
     del.className = 'text-btn danger';
     del.dataset.del = '1';
-    del.textContent = '删除';
+    del.textContent = T.item.delete;
 
     tools.appendChild(up);
     tools.appendChild(down);
@@ -32520,13 +33885,13 @@ MAX: 9026 };
     if (optional) {
       var opt = document.createElement('span');
       opt.className = 'tag-opt';
-      opt.textContent = '选填';
+      opt.textContent = T.field.optional;
       label.appendChild(document.createTextNode(' '));
       label.appendChild(opt);
     } else {
       var req = document.createElement('span');
       req.className = 'req';
-      req.textContent = '必填';
+      req.textContent = T.field.required;
       label.appendChild(document.createTextNode(' '));
       label.appendChild(req);
     }
@@ -32556,7 +33921,7 @@ MAX: 9026 };
     titleInput.className = 'inp';
     titleInput.id = 'm-title-' + it.id;
     titleInput.dataset.k = 'title';
-    titleInput.placeholder = '例如：讨论/要求/决议……';
+    titleInput.placeholder = T.item.phMainTitle;
     titleInput.value = it.title || '';
 
     var contentInput = document.createElement('textarea');
@@ -32564,13 +33929,13 @@ MAX: 9026 };
     contentInput.id = 'm-content-' + it.id;
     contentInput.dataset.k = 'content';
     contentInput.rows = 3;
-    contentInput.placeholder = '例如：讨论/要求/决议具体内容……';
+    contentInput.placeholder = T.item.phMainContent;
     contentInput.value = it.content || '';
 
-    var contentField = buildField('内容', false, contentInput);
+    var contentField = buildField(T.item.content, false, contentInput);
 
     item.appendChild(top);
-    item.appendChild(buildField('标题', true, titleInput));
+    item.appendChild(buildField(T.item.title, true, titleInput));
     item.appendChild(contentField);
 
     var status = document.createElement('p');
@@ -32608,7 +33973,7 @@ MAX: 9026 };
     titleInput.className = 'inp';
     titleInput.id = 't-title-' + it.id;
     titleInput.dataset.k = 'title';
-    titleInput.placeholder = '例如：计划/安排/待办……';
+    titleInput.placeholder = T.item.phTaskTitle;
     titleInput.value = it.title || '';
 
     var itemInput = document.createElement('input');
@@ -32616,7 +33981,7 @@ MAX: 9026 };
     itemInput.className = 'inp';
     itemInput.id = 't-item-' + it.id;
     itemInput.dataset.k = 'item';
-    itemInput.placeholder = '例如：计划/安排/待办具体内容……';
+    itemInput.placeholder = T.item.phTaskContent;
     itemInput.value = it.item || '';
 
     var ownerInput = document.createElement('input');
@@ -32624,7 +33989,7 @@ MAX: 9026 };
     ownerInput.className = 'inp';
     ownerInput.id = 't-owner-' + it.id;
     ownerInput.dataset.k = 'owner';
-    ownerInput.placeholder = '部门/人员';
+    ownerInput.placeholder = T.item.phOwner;
     ownerInput.value = it.owner || '';
 
     var dueInput = document.createElement('input');
@@ -32634,16 +33999,16 @@ MAX: 9026 };
     dueInput.dataset.k = 'due';
     dueInput.value = it.due || '';
 
-    var titleField = buildField('标题', true, titleInput, 'span-2');
+    var titleField = buildField(T.item.title, true, titleInput, 'span-2');
     grid.appendChild(titleField);
 
-    var itemField = buildField('内容', false, itemInput, 'span-2');
+    var itemField = buildField(T.item.content, false, itemInput, 'span-2');
     grid.appendChild(itemField);
 
-    var ownerField = buildField('负责人', true, ownerInput);
+    var ownerField = buildField(T.item.owner, true, ownerInput);
     grid.appendChild(ownerField);
 
-    var dueField = buildField('截止时间', true, dueInput);
+    var dueField = buildField(T.item.due, true, dueInput);
     grid.appendChild(dueField);
 
     var status = document.createElement('p');
@@ -32727,8 +34092,8 @@ MAX: 9026 };
 
     scheduleSave();
 
-    toast(kind === 'main' ? '已删除一条会议主要内容' : '已删除一条后续工作安排', {
-      action: '撤销',
+    toast(kind === 'main' ? T.toast.deletedMain : T.toast.deletedTask, {
+      action: T.common.undo,
       duration: 6000,
       onAction: function () {
         var list = kind === 'main' ? state.main : state.tasks;
@@ -32737,7 +34102,7 @@ MAX: 9026 };
         if (kind === 'main') renderMain(removed.id);
         else renderTasks(removed.id);
         scheduleSave();
-        toast('已恢复');
+        toast(T.common.undone);
       }
     });
   }
@@ -32789,19 +34154,19 @@ MAX: 9026 };
     var problems = [];
 
     if (!String(state.theme || '').trim()) {
-      var f1 = setFieldError('theme', '请填写会议主题');
+      var f1 = setFieldError('theme', T.validate.theme);
       if (f1) problems.push(f1);
     }
     if (!String(state.datetime || '').trim()) {
-      var f2 = setFieldError('datetime', '请选择会议时间');
+      var f2 = setFieldError('datetime', T.validate.datetime);
       if (f2) problems.push(f2);
     }
     if (!String(state.place || '').trim()) {
-      var f3 = setFieldError('place', '请填写会议地点');
+      var f3 = setFieldError('place', T.validate.place);
       if (f3) problems.push(f3);
     }
     if (!state.attendees.length) {
-      var f4 = setFieldError('attendees', '请至少添加一位参会人员');
+      var f4 = setFieldError('attendees', T.validate.attendees);
       if (f4) problems.push(f4);
     }
     var validMain = state.main.filter(function (it) {
@@ -32811,7 +34176,7 @@ MAX: 9026 };
       var card = els.mainCard;
       card.classList.add('has-error');
       var err = card.querySelector('.section-error');
-      err.textContent = '请至少填写一条会议主要内容';
+      err.textContent = T.validate.main;
       err.hidden = false;
       problems.push(card);
     }
@@ -32823,7 +34188,7 @@ MAX: 9026 };
     var problems = validate();
     if (!problems.length) return true;
 
-    toast('还有 ' + problems.length + ' 项「必填」未完成', { type: 'error' });
+    toast(fill(T.validate.left, { n: problems.length }), { type: 'error' });
 
     var first = problems[0];
     first.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -32858,7 +34223,7 @@ MAX: 9026 };
     var model = MMG.normalize(state);
     var text = MMG.buildTxt(model);
     download(new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8' }), MMG.buildFilename(model, 'txt'));
-    toast('TXT 已导出');
+    toast(T.exportToast.txt);
   }
 
   function exportMarkdown() {
@@ -32866,7 +34231,7 @@ MAX: 9026 };
     var model = MMG.normalize(state);
     var text = MMG.buildMarkdown(model);
     download(new Blob([text], { type: 'text/markdown;charset=utf-8' }), MMG.buildFilename(model, 'md'));
-    toast('MD 已导出');
+    toast(T.exportToast.md);
   }
 
   function exportDocx() {
@@ -32876,11 +34241,11 @@ MAX: 9026 };
     MMG.buildDocx(model)
       .then(function (blob) {
         download(blob, MMG.buildFilename(model, 'docx'));
-        toast('DOCX 已导出');
+        toast(T.exportToast.docx);
       })
       .catch(function (err) {
         console.error(err);
-        toast('DOCX 生成失败，请重试或改用 TXT', { type: 'error' });
+        toast(T.exportToast.docxFailed, { type: 'error' });
       })
       .then(function () {
         setDocxBusy(false);
@@ -32891,7 +34256,7 @@ MAX: 9026 };
     $$('[data-act="docx"]').forEach(function (btn) {
       btn.disabled = busy;
       if (btn.dataset.label === undefined) btn.dataset.label = btn.textContent;
-      btn.textContent = busy ? '生成中…' : btn.dataset.label;
+      btn.textContent = busy ? T.toolbar.exporting : btn.dataset.label;
     });
   }
 
@@ -32909,7 +34274,7 @@ MAX: 9026 };
     }
     navigator.clipboard.writeText(text).then(
       function () {
-        toast('已复制到剪贴板');
+        toast(T.toast.copied);
       },
       function () {
         fallback();
@@ -32933,47 +34298,30 @@ MAX: 9026 };
         d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(hour) + ':00'
       );
     }
+    var demo = T.sample;
     return {
       v: 1,
-      theme: '财金互动政策线上化思路交流',
+      theme: demo.theme,
       datetime: todayAt(14).slice(0, 10),
-      place: '市财政局3F-301会议室',
-      host: '局长',
-      recorder: '项目经理',
-      attendees: ['局长', '科长', '商务经理', '项目经理'],
-      type: '客户交流',
+      place: demo.place,
+      host: demo.host,
+      recorder: demo.recorder,
+      attendees: demo.attendees.slice(),
+      type: demo.type,
       customType: '',
       headings: MMG.defaultHeadings(),
-      main: [
-        {
-          id: uid('m'),
-          title: '交流背景',
-          content:
-            '旧的财金互动政策即将到期，新的财金互动政策即将印发，新政中对于奖补贴息、风险补偿、应急转贷有以下要求：……'
-        },
-        {
-          id: uid('m'),
-          title: '客户要求',
-          content:
-            '客户希望能够在新政印发前后，上线财金互动政策线上化系统，包括以下功能：……'
-        }
-      ],
-      tasks: [
-        {
+      main: demo.main.map(function (it) {
+        return { id: uid('m'), title: it.title, content: it.content };
+      }),
+      tasks: demo.tasks.map(function (it, i) {
+        return {
           id: uid('t'),
-          title: '需求调研',
-          item: '根据客户提供新政征求意见稿形成解决方案，需求调研后形成需求说明书……',
-          owner: '项目经理，产品经理',
-          due: plus(5)
-        },
-        {
-          id: uid('t'),
-          title: '商务谈判',
-          item: '基于需求说明书进行成本测算，与客户协商预留明年预算……',
-          owner: '项目经理，产品经理',
-          due: plus(15)
-        }
-      ]
+          title: it.title,
+          item: it.item,
+          owner: it.owner,
+          due: plus(i === 0 ? 5 : 15)
+        };
+      })
     };
   }
 
@@ -32981,7 +34329,7 @@ MAX: 9026 };
     state = sampleData();
     renderAll();
     saveNow();
-    toast('已填充示例');
+    toast(T.toast.sampleFilled);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -32991,9 +34339,9 @@ MAX: 9026 };
       return;
     }
     openModal({
-      title: '覆盖当前内容？',
-      body: '填充示例会替换掉当前已填写的内容，此操作不可撤销！',
-      confirmText: '覆盖',
+      title: T.confirm.sampleTitle,
+      body: T.confirm.sampleBody,
+      confirmText: T.confirm.sampleOk,
       danger: true
     }).then(function (ok) {
       if (ok) applySample();
@@ -33002,16 +34350,16 @@ MAX: 9026 };
 
   function clearAll() {
     openModal({
-      title: '清空所有内容？',
-      body: '表单内容与本地缓存都会被清空，此操作不可撤销！',
-      confirmText: '清空',
+      title: T.confirm.clearTitle,
+      body: T.confirm.clearBody,
+      confirmText: T.confirm.clearOk,
       danger: true
     }).then(function (ok) {
       if (!ok) return;
       state = createEmptyState();
       renderAll();
       clearDraft();
-      toast('已清空');
+      toast(T.toast.cleared);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
@@ -33122,7 +34470,7 @@ MAX: 9026 };
   }
 
   function toggleCustomType() {
-    var isOther = els.type.value === '其他';
+    var isOther = els.type.value === T.typeOptions.other;
     els.customTypeWrap.hidden = !isOther;
     if (isOther) els.customType.focus();
   }
@@ -33310,11 +34658,11 @@ MAX: 9026 };
 
   function openSheet() {
     var actions = [
-      { act: 'txt', label: '导出 TXT' },
-      { act: 'md', label: '导出 MD' },
-      { act: 'docx', label: '导出 DOCX' },
-      { act: 'sample', label: '示例' },
-      { act: 'clear', label: '清空', danger: true }
+      { act: 'txt', label: T.sheet.txt },
+      { act: 'md', label: T.sheet.md },
+      { act: 'docx', label: T.sheet.docx },
+      { act: 'sample', label: T.sheet.sample },
+      { act: 'clear', label: T.sheet.clear, danger: true }
     ];
 
     var overlay = document.createElement('div');
@@ -33340,7 +34688,7 @@ MAX: 9026 };
     var cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'sheet-item cancel';
-    cancel.textContent = '取消';
+    cancel.textContent = T.sheet.cancel;
     sheet.appendChild(cancel);
 
     overlay.appendChild(sheet);
@@ -33387,7 +34735,37 @@ MAX: 9026 };
    * 启动
    * ------------------------------------------------------------------ */
 
+  /** 把 strings.js 的静态文案写入页面：template.html 里用 data-t 等属性占位 */
+  function applyStaticStrings() {
+    function get(key) {
+      return key.split('.').reduce(function (obj, part) {
+        return obj == null ? undefined : obj[part];
+      }, T);
+    }
+    $$('[data-t]').forEach(function (el) {
+      var value = get(el.getAttribute('data-t'));
+      if (value != null) el.textContent = value;
+    });
+    $$('[data-t-ph]').forEach(function (el) {
+      var value = get(el.getAttribute('data-t-ph'));
+      if (value != null) el.placeholder = value;
+    });
+    $$('[data-t-title]').forEach(function (el) {
+      var value = get(el.getAttribute('data-t-title'));
+      if (value != null) el.title = value;
+    });
+    $$('[data-t-aria]').forEach(function (el) {
+      var value = get(el.getAttribute('data-t-aria'));
+      if (value != null) el.setAttribute('aria-label', value);
+    });
+    $$('[data-t-content]').forEach(function (el) {
+      var value = get(el.getAttribute('data-t-content'));
+      if (value != null) el.setAttribute('content', value);
+    });
+  }
+
   function init() {
+    applyStaticStrings();
     els.theme = $('#theme');
     els.datetime = $('#datetime');
     els.place = $('#place');
@@ -33427,10 +34805,883 @@ MAX: 9026 };
     // 首次使用：会议时间保持默认；恢复草稿时给一次明确提示
     if (restored) {
       setTimeout(function () {
-        toast('已恢复上次编辑');
+        toast(T.toast.restored);
       }, 500);
     }
     updateSaveLabel();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 对外集成接口：供同页的 ai.js（AI 智能填表）读写表单状态
+   * ------------------------------------------------------------------ */
+
+  window.MMGApp = {
+    getState: function () { return state; },
+    applyState: function (next) {
+      state = next;
+      renderAll();
+      saveNow();
+    },
+    renderAll: renderAll,
+    saveNow: saveNow,
+    toast: toast,
+    openModal: openModal
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+</script>
+<script>
+/*
+ * ai.js — AI 智能填表：API Key 配置、浮动入口、粘贴会议记录 → DeepSeek 解析 → 预览 → 回填。
+ * 依赖 window.MMG（core.js 的纯逻辑）与 window.MMGApp（app.js 暴露的表单接口）。
+ * 网络请求直接从浏览器发往 DeepSeek 官方接口，不经过任何第三方服务器。
+ */
+(function () {
+  'use strict';
+
+  var MMG = window.MMG;
+  var App = window.MMGApp;
+  var T = window.MMGStrings.S;
+  var fill = window.MMGStrings.fill;
+  if (!MMG || !App) return;
+
+  var ENDPOINT = 'https://api.deepseek.com/chat/completions';
+  var MODEL = 'deepseek-flash';
+  var TIMEOUT_MS = 60000;
+  var LS_KEY = 'mmg:ai:v1';
+  var MAX_TOKENS = 8192;
+
+  var els = {};
+  var keyValue = '';
+  var draftText = '';
+  var parsedResult = null;
+  var lastPlan = null;
+  var view = 'input'; // 'setup' | 'input' | 'preview'
+  var busy = false;
+  var openFlag = false;
+  var abortCtrl = null;
+  var timedOut = false;
+  var cancelled = false;
+  var errorMsg = '';
+  var setupFromInput = false;
+  var pendingFocus = '';
+  var triggerEl = null;
+
+  /* ------------------------------------------------------------------ *
+   * 小工具
+   * ------------------------------------------------------------------ */
+
+  function h(tag, cls, text) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = text;
+    return el;
+  }
+
+  function p(text) {
+    return h('p', '', text);
+  }
+
+  function btn(label, cls, onClick) {
+    var b = h('button', 'btn' + (cls ? ' ' + cls : ''), label);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * API Key 存取（只存本地 localStorage）
+   * ------------------------------------------------------------------ */
+
+  function loadKey() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return '';
+      var data = JSON.parse(raw);
+      return String((data && data.key) || '').trim();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function saveKey(key) {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ v: 1, key: key, savedAt: Date.now() }));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function clearKey() {
+    keyValue = '';
+    try {
+      localStorage.removeItem(LS_KEY);
+    } catch (e) {
+      /* 隐私模式下删除可能失败，内存中的 Key 已经清掉 */
+    }
+  }
+
+  function maskKey(key) {
+    if (!key) return '';
+    if (key.length <= 10) return key.slice(0, 3) + '****';
+    return key.slice(0, 6) + '…' + key.slice(-4);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 对话框骨架
+   * ------------------------------------------------------------------ */
+
+  function buildDialog() {
+    var overlay = h('div', 'overlay ai-overlay');
+    overlay.hidden = true;
+
+    var dialog = h('div', 'modal ai-modal');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'aiTitle');
+
+    var head = h('div', 'ai-head');
+    var title = h('h2', 'modal-title', T.ai.title);
+    title.id = 'aiTitle';
+    var close = h('button', 'ai-close', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', T.ai.close);
+    close.addEventListener('click', closeDialog);
+    head.appendChild(title);
+    head.appendChild(close);
+
+    var body = h('div', 'modal-body ai-body');
+    var actions = h('div', 'modal-actions ai-actions');
+
+    dialog.appendChild(head);
+    dialog.appendChild(body);
+    dialog.appendChild(actions);
+    overlay.appendChild(dialog);
+    document.body.appendChild(overlay);
+
+    overlay.addEventListener('mousedown', function (e) {
+      if (e.target === overlay) closeDialog();
+    });
+
+    els.overlay = overlay;
+    els.dialog = dialog;
+    els.body = body;
+    els.actions = actions;
+  }
+
+  function isOpen() {
+    return openFlag;
+  }
+
+  function openDialog() {
+    triggerEl = document.activeElement;
+    if (!els.overlay) buildDialog();
+    openFlag = true;
+    errorMsg = '';
+    els.overlay.hidden = false;
+    document.body.classList.add('modal-open');
+    document.addEventListener('keydown', onDocKey);
+    view = !keyValue ? 'setup' : 'input';
+    setupFromInput = false;
+    renderView();
+    requestAnimationFrame(function () {
+      els.overlay.classList.add('show');
+      focusAfterRender();
+    });
+  }
+
+  function closeDialog() {
+    if (!openFlag) return;
+    openFlag = false;
+    if (abortCtrl) {
+      cancelled = true;
+      try {
+        abortCtrl.abort();
+      } catch (e) {
+        /* ignore */
+      }
+      abortCtrl = null;
+    }
+    busy = false;
+    document.removeEventListener('keydown', onDocKey);
+    document.body.classList.remove('modal-open');
+    els.overlay.classList.remove('show');
+    setTimeout(function () {
+      if (!openFlag) els.overlay.hidden = true;
+    }, 180);
+    parsedResult = null;
+    lastPlan = null;
+    errorMsg = '';
+    if (triggerEl && typeof triggerEl.focus === 'function') {
+      try {
+        triggerEl.focus();
+      } catch (e) {
+        /* ignore */
+      }
+    }
+  }
+
+  function onDocKey(e) {
+    // 叠在上面的确认弹窗（如「文本较长」）自己处理 Esc，避免一次关两层
+    if (document.querySelector('.overlay:not(.ai-overlay)')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeDialog();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    var nodes = els.dialog.querySelectorAll(
+      'button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])'
+    );
+    var list = Array.prototype.filter.call(nodes, function (n) {
+      return !n.disabled && n.offsetParent !== null;
+    });
+    if (!list.length) return;
+    var first = list[0];
+    var last = list[list.length - 1];
+    if (e.ctrlKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.ctrlKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  function focusAfterRender() {
+    if (!openFlag || !pendingFocus) return;
+    var target = els.dialog.querySelector(pendingFocus);
+    pendingFocus = '';
+    if (target) {
+      try {
+        target.focus();
+      } catch (e) {
+        /* ignore */
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 视图渲染
+   * ------------------------------------------------------------------ */
+
+  function renderView() {
+    if (!els.overlay) return;
+    els.body.innerHTML = '';
+    els.actions.innerHTML = '';
+    if (busy) {
+      renderBusy();
+      return;
+    }
+    if (view === 'setup') renderSetup();
+    else if (view === 'preview' && lastPlan) renderPreview();
+    else renderInput();
+    focusAfterRender();
+  }
+
+  function renderSetup() {
+    var body = els.body;
+    var actions = els.actions;
+
+    body.appendChild(
+      h(
+        'p',
+        'ai-lead',
+        keyValue
+          ? T.ai.setup.leadSaved
+          : T.ai.setup.leadNew
+      )
+    );
+
+    var field = h('div', 'field ai-field');
+    var label = h('label', 'lbl', T.ai.setup.keyLabel);
+    label.setAttribute('for', 'aiKey');
+    var input = h('input', 'inp ai-key');
+    input.id = 'aiKey';
+    input.type = 'password';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.placeholder = keyValue
+      ? fill(T.ai.setup.keyPhSaved, { masked: maskKey(keyValue) })
+      : T.ai.setup.keyPhNew;
+    field.appendChild(label);
+    field.appendChild(input);
+    body.appendChild(field);
+
+    var err = h('p', 'ai-error');
+    err.hidden = true;
+    body.appendChild(err);
+
+    body.appendChild(
+      h(
+        'p',
+        'ai-note',
+        T.ai.setup.note
+      )
+    );
+
+    var help = document.createElement('details');
+    help.className = 'ai-help';
+    help.innerHTML = T.ai.setup.help;
+    body.appendChild(help);
+
+    function doSave() {
+      var value = input.value.trim();
+      if (!value) {
+        if (keyValue) {
+          goInput();
+          return;
+        }
+        err.textContent = T.ai.setup.errEmpty;
+        err.hidden = false;
+        input.focus();
+        return;
+      }
+      if (value.length < 10 || /\s/.test(value)) {
+        err.textContent = T.ai.setup.errFormat;
+        err.hidden = false;
+        input.focus();
+        return;
+      }
+      if (!saveKey(value)) {
+        err.textContent = T.ai.setup.errStorage;
+        err.hidden = false;
+        return;
+      }
+      keyValue = value;
+      App.toast(T.ai.setup.saved);
+      goInput();
+    }
+
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        doSave();
+      }
+    });
+
+    if (keyValue) {
+      var clear = btn(T.ai.setup.clear, 'ghost danger-text', function () {
+        clearKey();
+        App.toast(T.ai.setup.cleared);
+        view = 'setup';
+        pendingFocus = '#aiKey';
+        renderView();
+      });
+      clear.classList.add('ai-actions-left');
+      actions.appendChild(clear);
+    }
+
+    actions.appendChild(
+      btn(setupFromInput && keyValue ? T.ai.setup.back : T.ai.setup.cancel, '', function () {
+        if (setupFromInput && keyValue) goInput();
+        else closeDialog();
+      })
+    );
+    actions.appendChild(btn(T.ai.setup.save, 'primary', doSave));
+
+    pendingFocus = '#aiKey';
+  }
+
+  function renderInput() {
+    var body = els.body;
+    var actions = els.actions;
+
+    if (keyValue) {
+      var bar = h('div', 'ai-keybar');
+      bar.appendChild(h('span', 'ai-keydot', fill(T.ai.input.keybar, { masked: maskKey(keyValue) })));
+      var change = h('button', 'text-btn', T.ai.input.change);
+      change.type = 'button';
+      change.addEventListener('click', function () {
+        setupFromInput = true;
+        view = 'setup';
+        renderView();
+      });
+      bar.appendChild(change);
+      body.appendChild(bar);
+    }
+
+    var ta = h('textarea', 'inp ta ai-textarea');
+    ta.id = 'aiText';
+    ta.rows = 9;
+    ta.spellcheck = false;
+    ta.placeholder = T.ai.input.placeholder;
+    ta.value = draftText;
+    ta.addEventListener('input', function () {
+      draftText = ta.value;
+      updateParseButton();
+    });
+    ta.addEventListener('compositionstart', function () {
+      ta.dataset.composing = '1';
+    });
+    ta.addEventListener('compositionend', function () {
+      delete ta.dataset.composing;
+    });
+    ta.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey) return;
+      // 中文输入法选词时的 Enter 不能当作「发送」
+      if (e.isComposing || e.keyCode === 229 || ta.dataset.composing) return;
+      e.preventDefault();
+      requestParse();
+    });
+    body.appendChild(ta);
+
+    var hint = h('p', 'ai-hint');
+    hint.appendChild(h('span', '', T.ai.input.hint));
+    var len = h('span', 'ai-count', T.ai.input.countZero);
+    hint.appendChild(len);
+    body.appendChild(hint);
+
+    if (errorMsg) {
+      var err = h('div', 'ai-error ai-error-block');
+      err.setAttribute('role', 'alert');
+      err.textContent = errorMsg;
+      body.appendChild(err);
+    }
+
+    body.appendChild(
+      h(
+        'p',
+        'ai-note',
+        T.ai.input.note
+      )
+    );
+
+    var parseBtn = btn(T.ai.input.parse, 'primary', requestParse);
+    parseBtn.id = 'aiParse';
+    actions.appendChild(btn(T.ai.input.close, '', closeDialog));
+    actions.appendChild(parseBtn);
+
+    function updateParseButton() {
+      var empty = !ta.value.trim();
+      parseBtn.disabled = empty;
+      len.textContent = ta.value.length
+        ? fill(T.ai.input.count, { n: ta.value.length })
+        : T.ai.input.countZero;
+    }
+    updateParseButton();
+    pendingFocus = '#aiText';
+  }
+
+  function renderBusy() {
+    var body = els.body;
+    var actions = els.actions;
+
+    var wrap = h('div', 'ai-busy');
+    wrap.appendChild(h('span', 'ai-spinner'));
+    wrap.appendChild(h('p', 'ai-busy-title', T.ai.busy.title));
+    wrap.appendChild(h('p', 'ai-sub', T.ai.busy.sub));
+    body.appendChild(wrap);
+
+    body.appendChild(
+      h('p', 'ai-note', T.ai.busy.note)
+    );
+
+    actions.appendChild(
+      btn(T.ai.busy.cancel, '', function () {
+        cancelled = true;
+        if (abortCtrl) {
+          try {
+            abortCtrl.abort();
+          } catch (e) {
+            /* ignore */
+          }
+        }
+      })
+    );
+  }
+
+  function renderPreview() {
+    var plan = lastPlan;
+    var body = els.body;
+    var actions = els.actions;
+    var fieldCount = 0;
+    plan.fields.forEach(function (it) {
+      if (!it.empty) fieldCount += 1;
+    });
+
+    body.appendChild(
+      h(
+        'p',
+        'ai-lead',
+        fill(T.ai.preview.lead, {
+          fields: fieldCount,
+          main: plan.main.length,
+          tasks: plan.tasks.length
+        })
+      )
+    );
+
+    if (!plan.total) {
+      body.appendChild(h('p', 'ai-note', T.ai.preview.empty));
+      actions.appendChild(btn(T.ai.preview.back, '', backToInput));
+      return;
+    }
+
+    body.appendChild(
+      buildGroup(T.ai.preview.groupBasic, plan.fields, fieldCount, function (item) {
+        return fieldRow(item);
+      })
+    );
+    if (plan.main.length) {
+      body.appendChild(
+        buildGroup(T.ai.preview.groupMain, plan.main, plan.main.length, function (item, index) {
+          return mainRow(item, index);
+        })
+      );
+    }
+    if (plan.tasks.length) {
+      body.appendChild(
+        buildGroup(T.ai.preview.groupTasks, plan.tasks, plan.tasks.length, function (item, index) {
+          return taskRow(item, index);
+        })
+      );
+    }
+
+    var modeBox = h('div', 'ai-mode');
+    modeBox.appendChild(h('p', 'ai-mode-title', T.ai.preview.modeTitle));
+    modeBox.appendChild(
+      radio('merge', T.ai.preview.mergeLabel, T.ai.preview.mergeHint, true)
+    );
+    modeBox.appendChild(radio('replace', T.ai.preview.replaceLabel, T.ai.preview.replaceHint, false));
+    body.appendChild(modeBox);
+
+    var fillBtn = btn(T.ai.preview.fill, 'primary', doFill);
+    fillBtn.id = 'aiFill';
+    fillBtn.disabled = true;
+    actions.appendChild(btn(T.ai.preview.back, '', backToInput));
+    actions.appendChild(fillBtn);
+    pendingFocus = '#aiFill';
+
+    body.addEventListener('change', function () {
+      updateFillLabel();
+    });
+    updateFillLabel();
+
+    function updateFillLabel() {
+      var count = 0;
+      Array.prototype.forEach.call(body.querySelectorAll('.ai-check'), function (box) {
+        if (box.checked && !box.disabled) count += 1;
+      });
+      fillBtn.disabled = count === 0;
+      fillBtn.textContent = count ? fill(T.ai.preview.fillCount, { n: count }) : T.ai.preview.fill;
+    }
+  }
+
+  function radio(value, label, hint, checked) {
+    var row = h('label', 'ai-radio');
+    var input = h('input');
+    input.type = 'radio';
+    input.name = 'aiMode';
+    input.value = value;
+    input.checked = checked;
+    var text = h('span', 'ai-radio-text');
+    text.appendChild(h('b', '', label));
+    text.appendChild(h('span', 'ai-radio-hint', hint));
+    row.appendChild(input);
+    row.appendChild(text);
+    return row;
+  }
+
+  function buildGroup(title, items, count, rowFactory) {
+    var group = h('section', 'ai-group');
+    var head = h('div', 'ai-group-head');
+    head.appendChild(h('span', 'ai-group-title', title));
+    head.appendChild(h('span', 'ai-group-count', fill(T.ai.preview.groupCount, { n: count })));
+    if (count > 1) {
+      var toggle = h('button', 'text-btn', T.ai.preview.selectNone);
+      toggle.type = 'button';
+      toggle.addEventListener('click', function () {
+        var boxes = Array.prototype.slice.call(group.querySelectorAll('.ai-check')).filter(function (b) {
+          return !b.disabled;
+        });
+        var allChecked = boxes.every(function (b) {
+          return b.checked;
+        });
+        boxes.forEach(function (b) {
+          b.checked = !allChecked;
+        });
+        toggle.textContent = allChecked ? T.ai.preview.selectAll : T.ai.preview.selectNone;
+        var evt = document.createEvent('Event');
+        evt.initEvent('change', true, true);
+        group.dispatchEvent(evt);
+      });
+      head.appendChild(toggle);
+    }
+    group.appendChild(head);
+    items.forEach(function (item, index) {
+      group.appendChild(rowFactory(item, index));
+    });
+    return group;
+  }
+
+  function checkRow(item, classNames) {
+    var row = h('label', 'ai-row' + (classNames ? ' ' + classNames : '') + (item.empty ? ' is-empty' : ''));
+    var box = h('input', 'ai-check');
+    box.type = 'checkbox';
+    box.dataset.id = item.id;
+    if (item.empty) {
+      box.disabled = true;
+      box.checked = false;
+    } else {
+      box.checked = true;
+    }
+    row.appendChild(box);
+    return row;
+  }
+
+  function fieldRow(item) {
+    var row = checkRow(item);
+    var main = h('span', 'ai-row-main');
+    main.appendChild(h('span', 'ai-row-label', item.label));
+    main.appendChild(h('span', 'ai-row-value' + (item.empty ? ' ai-muted' : ''), item.empty ? T.ai.preview.unrecognized : item.value));
+    row.appendChild(main);
+    return row;
+  }
+
+  function mainRow(item, index) {
+    var row = checkRow(item, 'ai-row-block');
+    var main = h('span', 'ai-row-main');
+    var title = h('span', 'ai-row-label', (index + 1) + '. ' + (item.title || T.ai.preview.noTitle));
+    var value = h('span', 'ai-row-value', item.content);
+    if (item.content.length > 90) value.title = item.content;
+    main.appendChild(title);
+    main.appendChild(value);
+    row.appendChild(main);
+    return row;
+  }
+
+  function taskRow(item, index) {
+    var row = checkRow(item, 'ai-row-block');
+    var main = h('span', 'ai-row-main');
+    main.appendChild(h('span', 'ai-row-label', (index + 1) + '. ' + (item.title || item.item)));
+    main.appendChild(h('span', 'ai-row-value', item.item));
+    var meta = [];
+    if (item.owner) meta.push(fill(T.ai.preview.owner, { name: item.owner }));
+    if (item.due) meta.push(fill(T.ai.preview.due, { date: item.due }));
+    if (meta.length) main.appendChild(h('span', 'ai-row-meta', meta.join(' · ')));
+    row.appendChild(main);
+    return row;
+  }
+
+  function backToInput() {
+    view = 'input';
+    errorMsg = '';
+    renderView();
+  }
+
+  function goInput() {
+    setupFromInput = false;
+    view = 'input';
+    errorMsg = '';
+    renderView();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 请求与错误处理
+   * ------------------------------------------------------------------ */
+
+  function requestParse() {
+    var text = draftText.trim();
+    if (!text) {
+      App.toast(T.ai.input.empty, { type: 'error' });
+      return;
+    }
+    if (!keyValue) {
+      setupFromInput = false;
+      view = 'setup';
+      renderView();
+      return;
+    }
+    if (text.length > MMG.AI_MAX_TEXT) {
+      App.openModal({
+        title: T.ai.longConfirm.title,
+        body: fill(T.ai.longConfirm.body, { n: text.length }),
+        confirmText: T.ai.longConfirm.ok,
+        cancelText: T.ai.longConfirm.cancel
+      }).then(function (ok) {
+        if (!openFlag) return;
+        document.body.classList.add('modal-open');
+        if (ok) sendRequest(text);
+      });
+      return;
+    }
+    sendRequest(text);
+  }
+
+  function sendRequest(text) {
+    busy = true;
+    cancelled = false;
+    timedOut = false;
+    errorMsg = '';
+    view = 'input';
+    renderView();
+
+    abortCtrl = new AbortController();
+    var ctrl = abortCtrl;
+    var timer = setTimeout(function () {
+      timedOut = true;
+      try {
+        ctrl.abort();
+      } catch (e) {
+        /* ignore */
+      }
+    }, TIMEOUT_MS);
+
+    var payload = {
+      model: MODEL,
+      messages: MMG.aiMessages(text, {}),
+      temperature: 0.2,
+      max_tokens: MAX_TOKENS,
+      response_format: { type: 'json_object' },
+      stream: false
+    };
+
+    fetch(ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + keyValue
+      },
+      body: JSON.stringify(payload),
+      signal: ctrl.signal
+    })
+      .then(function (res) {
+        return res.text().then(function (body) {
+          return { status: res.status, ok: res.ok, body: body };
+        });
+      })
+      .then(function (res) {
+        clearTimeout(timer);
+        if (!res.ok) throw new Error(httpMessage(res.status));
+        var data;
+        try {
+          data = JSON.parse(res.body);
+        } catch (e) {
+          throw new Error(T.ai.errors.badResponse);
+        }
+        var choice = data && data.choices && data.choices[0];
+        var content = choice && choice.message && choice.message.content;
+        var finish = choice && choice.finish_reason;
+        if (!content) {
+          if (finish === 'length') throw new Error(T.ai.errors.truncated);
+          if (finish === 'content_filter') throw new Error(T.ai.errors.filtered);
+          throw new Error(T.ai.errors.emptyContent);
+        }
+        var parsed;
+        try {
+          parsed = MMG.aiParseResponse(content);
+        } catch (e) {
+          throw new Error(e.message || T.ai.errors.parseFailed);
+        }
+        var plan = MMG.aiPlan(parsed);
+        if (!plan.total) throw new Error(T.ai.errors.noPlan);
+
+        parsedResult = parsed;
+        lastPlan = plan;
+        busy = false;
+        abortCtrl = null;
+        view = 'preview';
+        renderView();
+      })
+      .catch(function (err) {
+        clearTimeout(timer);
+        if (!openFlag) return;
+        busy = false;
+        abortCtrl = null;
+        if (err && err.name === 'AbortError') {
+          if (cancelled || !openFlag) {
+            view = 'input';
+            renderView();
+            return;
+          }
+          errorMsg = timedOut ? T.ai.errors.timeout : T.ai.errors.cancelled;
+        } else {
+          errorMsg = errorText(err);
+        }
+        view = 'input';
+        renderView();
+      });
+  }
+
+  function httpMessage(status) {
+    var E = T.ai.errors;
+    if (status === 400) return E.http400;
+    if (status === 401) return E.http401;
+    if (status === 402) return E.http402;
+    if (status === 404) return E.http404;
+    if (status === 413) return E.http413;
+    if (status === 422) return E.http422;
+    if (status === 429) return E.http429;
+    if (status === 500 || status === 503) return E.http500;
+    if (status === 504) return E.http504;
+    return fill(E.httpOther, { status: status });
+  }
+
+  function errorText(err) {
+    if (err && err.name === 'AbortError') return T.ai.errors.cancelled;
+    if (err instanceof TypeError) return T.ai.errors.network;
+    return (err && err.message) || T.ai.errors.parseFailed;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 回填
+   * ------------------------------------------------------------------ */
+
+  function doFill() {
+    if (!parsedResult) return;
+    var ids = [];
+    Array.prototype.forEach.call(els.dialog.querySelectorAll('.ai-check'), function (box) {
+      if (box.checked && !box.disabled) ids.push(box.dataset.id);
+    });
+    if (!ids.length) {
+      App.toast(T.ai.preview.noPick, { type: 'error' });
+      return;
+    }
+    var modeEl = els.dialog.querySelector('input[name="aiMode"]:checked');
+    var useMode = modeEl ? modeEl.value : 'merge';
+    var parsed = parsedResult;
+    var before = JSON.parse(JSON.stringify(App.getState()));
+    var result = MMG.aiMerge(App.getState(), parsed, { mode: useMode, picked: ids });
+
+    App.applyState(result.state);
+    closeDialog();
+
+    var parts = [];
+    if (result.applied.fields) parts.push(fill(T.ai.fill.fields, { n: result.applied.fields }));
+    if (result.applied.main) parts.push(fill(T.ai.fill.main, { n: result.applied.main }));
+    if (result.applied.tasks) parts.push(fill(T.ai.fill.tasks, { n: result.applied.tasks }));
+    App.toast(parts.length ? fill(T.ai.fill.done, { parts: parts.join('、') }) : T.ai.fill.nothing, {
+      action: T.ai.fill.undo,
+      duration: 7000,
+      onAction: function () {
+        App.applyState(before);
+        App.toast(T.ai.fill.undone);
+      }
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 启动
+   * ------------------------------------------------------------------ */
+
+  function init() {
+    keyValue = loadKey();
+    // 桌面端用右下角浮动按钮，移动端用底部操作栏里的「AI 填表」按钮。
+    // 两个按钮绑定同一个动作，由 CSS 按断点决定显示哪一个。
+    els.fab = document.getElementById('aiFab');
+    els.fabMobile = document.getElementById('mAi');
+    [els.fab, els.fabMobile].forEach(function (node) {
+      if (node) node.addEventListener('click', openDialog);
+    });
   }
 
   if (document.readyState === 'loading') {

@@ -6,6 +6,9 @@
   'use strict';
 
   var MMG = window.MMG;
+  var MMGStrings = window.MMGStrings;
+  var T = MMGStrings.S;
+  var fill = MMGStrings.fill;
   var LS_KEY = 'mmg:draft:v1';
   var SAVE_DELAY = 300;
   var DEFAULT_HEADINGS = MMG.defaultHeadings();
@@ -172,7 +175,7 @@
       lastSavedAt = new Date();
       updateSaveLabel();
     } catch (e) {
-      toast('本地保存失败，可能是浏览器存储空间已满', { type: 'error' });
+      toast(T.notice.saveFailed, { type: 'error' });
     }
   }
 
@@ -197,10 +200,12 @@
   function updateSaveLabel() {
     if (!els.saveLabel) return;
     if (!lastSavedAt) {
-      els.saveLabel.textContent = '修改自动保存在本地';
+      els.saveLabel.textContent = T.notice.saveLabel;
       return;
     }
-    els.saveLabel.textContent = '已自动保存 ' + pad2(lastSavedAt.getHours()) + ':' + pad2(lastSavedAt.getMinutes());
+    els.saveLabel.textContent = fill(T.notice.savedAt, {
+      time: pad2(lastSavedAt.getHours()) + ':' + pad2(lastSavedAt.getMinutes())
+    });
   }
 
   /* ------------------------------------------------------------------ *
@@ -283,14 +288,14 @@
         cancelBtn = document.createElement('button');
         cancelBtn.type = 'button';
         cancelBtn.className = 'btn';
-        cancelBtn.textContent = opts.cancelText || '取消';
+        cancelBtn.textContent = opts.cancelText || T.common.cancel;
         actions.appendChild(cancelBtn);
       }
 
       var okBtn = document.createElement('button');
       okBtn.type = 'button';
       okBtn.className = 'btn ' + (opts.danger ? 'danger' : 'primary');
-      okBtn.textContent = opts.confirmText || '确定';
+      okBtn.textContent = opts.confirmText || T.common.confirm;
       actions.appendChild(okBtn);
 
       dialog.appendChild(title);
@@ -338,7 +343,7 @@
     var wrap = document.createElement('div');
     var tip = document.createElement('p');
     tip.className = 'modal-tip';
-    tip.textContent = '浏览器拦截了自动复制。请在下面的文本框中按 Ctrl+C（Mac 为 ⌘+C）复制：';
+    tip.textContent = T.copy.tip;
     var ta = document.createElement('textarea');
     ta.className = 'inp copy-area';
     ta.readOnly = true;
@@ -347,7 +352,7 @@
     var selectBtn = document.createElement('button');
     selectBtn.type = 'button';
     selectBtn.className = 'btn small';
-    selectBtn.textContent = '全选文本';
+    selectBtn.textContent = T.copy.selectAll;
     selectBtn.addEventListener('click', function () {
       ta.focus();
       ta.select();
@@ -357,9 +362,9 @@
     wrap.appendChild(selectBtn);
 
     openModal({
-      title: '手动复制',
+      title: T.copy.title,
       body: wrap,
-      confirmText: '关闭',
+      confirmText: T.common.close,
       cancelText: null,
       onMount: function () {
         setTimeout(function () {
@@ -391,7 +396,7 @@
       var x = document.createElement('button');
       x.type = 'button';
       x.className = 'tag-x';
-      x.setAttribute('aria-label', '删除 ' + name);
+      x.setAttribute('aria-label', fill(T.aria.removeAttendee, { name: name }));
       x.textContent = '×';
       x.addEventListener('click', function () {
         state.attendees.splice(index, 1);
@@ -405,7 +410,7 @@
       box.insertBefore(tag, inputNode);
     });
     els.attendeesCount.textContent = state.attendees.length
-      ? '已添加 ' + state.attendees.length + ' 人'
+      ? fill(T.basic.count, { n: state.attendees.length })
       : '';
     renderRoleOptions();
   }
@@ -426,7 +431,7 @@
       sel.innerHTML = '';
       var blank = document.createElement('option');
       blank.value = '';
-      blank.textContent = state.attendees.length ? '未指定' : '暂无参会人员';
+      blank.textContent = state.attendees.length ? T.field.unset : T.field.noAttendees;
       sel.appendChild(blank);
       state.attendees.forEach(function (name) {
         var opt = document.createElement('option');
@@ -466,8 +471,8 @@
   function mainStatus(it) {
     var hasTitle = String(it.title || '').trim().length > 0;
     var hasContent = String(it.content || '').trim().length > 0;
-    if (!hasTitle && !hasContent) return { key: 'empty', msg: '空条目，导出时将忽略' };
-    if (!hasContent) return { key: 'no-content', msg: '缺少内容，导出时将忽略' };
+    if (!hasTitle && !hasContent) return { key: 'empty', msg: T.item.statusEmpty };
+    if (!hasContent) return { key: 'no-content', msg: T.item.statusNoContent };
     return { key: 'ok', msg: '' };
   }
 
@@ -478,8 +483,8 @@
       return String(v || '').trim().length > 0;
     });
     return others
-      ? { key: 'no-item', msg: '缺少事项，导出时将忽略' }
-      : { key: 'empty', msg: '空条目，导出时将忽略' };
+      ? { key: 'no-item', msg: T.item.statusNoItem }
+      : { key: 'empty', msg: T.item.statusEmpty };
   }
 
   function refreshStatuses() {
@@ -495,7 +500,7 @@
     });
     els.mainNote.hidden = mainEmpty === 0;
     els.mainNote.textContent = mainEmpty
-      ? '有 ' + mainEmpty + ' 条空条目将被忽略，不会写入导出文件'
+      ? fill(T.main.emptyNote, { n: mainEmpty })
       : '';
 
     var taskEmpty = 0;
@@ -510,7 +515,7 @@
     });
     els.taskNote.hidden = taskEmpty === 0;
     els.taskNote.textContent = taskEmpty
-      ? '有 ' + taskEmpty + ' 条空条目将被忽略，不会写入导出文件'
+      ? fill(T.tasks.emptyNote, { n: taskEmpty })
       : '';
   }
 
@@ -531,8 +536,8 @@
     up.type = 'button';
     up.className = 'icon-btn';
     up.dataset.move = 'up';
-    up.title = '上移';
-    up.setAttribute('aria-label', '上移');
+    up.title = T.item.up;
+    up.setAttribute('aria-label', T.item.up);
     up.textContent = '↑';
     up.disabled = index === 0;
 
@@ -540,8 +545,8 @@
     down.type = 'button';
     down.className = 'icon-btn';
     down.dataset.move = 'down';
-    down.title = '下移';
-    down.setAttribute('aria-label', '下移');
+    down.title = T.item.down;
+    down.setAttribute('aria-label', T.item.down);
     down.textContent = '↓';
     down.disabled = index === total - 1;
 
@@ -549,7 +554,7 @@
     del.type = 'button';
     del.className = 'text-btn danger';
     del.dataset.del = '1';
-    del.textContent = '删除';
+    del.textContent = T.item.delete;
 
     tools.appendChild(up);
     tools.appendChild(down);
@@ -567,13 +572,13 @@
     if (optional) {
       var opt = document.createElement('span');
       opt.className = 'tag-opt';
-      opt.textContent = '选填';
+      opt.textContent = T.field.optional;
       label.appendChild(document.createTextNode(' '));
       label.appendChild(opt);
     } else {
       var req = document.createElement('span');
       req.className = 'req';
-      req.textContent = '必填';
+      req.textContent = T.field.required;
       label.appendChild(document.createTextNode(' '));
       label.appendChild(req);
     }
@@ -603,7 +608,7 @@
     titleInput.className = 'inp';
     titleInput.id = 'm-title-' + it.id;
     titleInput.dataset.k = 'title';
-    titleInput.placeholder = '例如：讨论/要求/决议……';
+    titleInput.placeholder = T.item.phMainTitle;
     titleInput.value = it.title || '';
 
     var contentInput = document.createElement('textarea');
@@ -611,13 +616,13 @@
     contentInput.id = 'm-content-' + it.id;
     contentInput.dataset.k = 'content';
     contentInput.rows = 3;
-    contentInput.placeholder = '例如：讨论/要求/决议具体内容……';
+    contentInput.placeholder = T.item.phMainContent;
     contentInput.value = it.content || '';
 
-    var contentField = buildField('内容', false, contentInput);
+    var contentField = buildField(T.item.content, false, contentInput);
 
     item.appendChild(top);
-    item.appendChild(buildField('标题', true, titleInput));
+    item.appendChild(buildField(T.item.title, true, titleInput));
     item.appendChild(contentField);
 
     var status = document.createElement('p');
@@ -655,7 +660,7 @@
     titleInput.className = 'inp';
     titleInput.id = 't-title-' + it.id;
     titleInput.dataset.k = 'title';
-    titleInput.placeholder = '例如：计划/安排/待办……';
+    titleInput.placeholder = T.item.phTaskTitle;
     titleInput.value = it.title || '';
 
     var itemInput = document.createElement('input');
@@ -663,7 +668,7 @@
     itemInput.className = 'inp';
     itemInput.id = 't-item-' + it.id;
     itemInput.dataset.k = 'item';
-    itemInput.placeholder = '例如：计划/安排/待办具体内容……';
+    itemInput.placeholder = T.item.phTaskContent;
     itemInput.value = it.item || '';
 
     var ownerInput = document.createElement('input');
@@ -671,7 +676,7 @@
     ownerInput.className = 'inp';
     ownerInput.id = 't-owner-' + it.id;
     ownerInput.dataset.k = 'owner';
-    ownerInput.placeholder = '部门/人员';
+    ownerInput.placeholder = T.item.phOwner;
     ownerInput.value = it.owner || '';
 
     var dueInput = document.createElement('input');
@@ -681,16 +686,16 @@
     dueInput.dataset.k = 'due';
     dueInput.value = it.due || '';
 
-    var titleField = buildField('标题', true, titleInput, 'span-2');
+    var titleField = buildField(T.item.title, true, titleInput, 'span-2');
     grid.appendChild(titleField);
 
-    var itemField = buildField('内容', false, itemInput, 'span-2');
+    var itemField = buildField(T.item.content, false, itemInput, 'span-2');
     grid.appendChild(itemField);
 
-    var ownerField = buildField('负责人', true, ownerInput);
+    var ownerField = buildField(T.item.owner, true, ownerInput);
     grid.appendChild(ownerField);
 
-    var dueField = buildField('截止时间', true, dueInput);
+    var dueField = buildField(T.item.due, true, dueInput);
     grid.appendChild(dueField);
 
     var status = document.createElement('p');
@@ -774,8 +779,8 @@
 
     scheduleSave();
 
-    toast(kind === 'main' ? '已删除一条会议主要内容' : '已删除一条后续工作安排', {
-      action: '撤销',
+    toast(kind === 'main' ? T.toast.deletedMain : T.toast.deletedTask, {
+      action: T.common.undo,
       duration: 6000,
       onAction: function () {
         var list = kind === 'main' ? state.main : state.tasks;
@@ -784,7 +789,7 @@
         if (kind === 'main') renderMain(removed.id);
         else renderTasks(removed.id);
         scheduleSave();
-        toast('已恢复');
+        toast(T.common.undone);
       }
     });
   }
@@ -836,19 +841,19 @@
     var problems = [];
 
     if (!String(state.theme || '').trim()) {
-      var f1 = setFieldError('theme', '请填写会议主题');
+      var f1 = setFieldError('theme', T.validate.theme);
       if (f1) problems.push(f1);
     }
     if (!String(state.datetime || '').trim()) {
-      var f2 = setFieldError('datetime', '请选择会议时间');
+      var f2 = setFieldError('datetime', T.validate.datetime);
       if (f2) problems.push(f2);
     }
     if (!String(state.place || '').trim()) {
-      var f3 = setFieldError('place', '请填写会议地点');
+      var f3 = setFieldError('place', T.validate.place);
       if (f3) problems.push(f3);
     }
     if (!state.attendees.length) {
-      var f4 = setFieldError('attendees', '请至少添加一位参会人员');
+      var f4 = setFieldError('attendees', T.validate.attendees);
       if (f4) problems.push(f4);
     }
     var validMain = state.main.filter(function (it) {
@@ -858,7 +863,7 @@
       var card = els.mainCard;
       card.classList.add('has-error');
       var err = card.querySelector('.section-error');
-      err.textContent = '请至少填写一条会议主要内容';
+      err.textContent = T.validate.main;
       err.hidden = false;
       problems.push(card);
     }
@@ -870,7 +875,7 @@
     var problems = validate();
     if (!problems.length) return true;
 
-    toast('还有 ' + problems.length + ' 项「必填」未完成', { type: 'error' });
+    toast(fill(T.validate.left, { n: problems.length }), { type: 'error' });
 
     var first = problems[0];
     first.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -905,7 +910,7 @@
     var model = MMG.normalize(state);
     var text = MMG.buildTxt(model);
     download(new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8' }), MMG.buildFilename(model, 'txt'));
-    toast('TXT 已导出');
+    toast(T.exportToast.txt);
   }
 
   function exportMarkdown() {
@@ -913,7 +918,7 @@
     var model = MMG.normalize(state);
     var text = MMG.buildMarkdown(model);
     download(new Blob([text], { type: 'text/markdown;charset=utf-8' }), MMG.buildFilename(model, 'md'));
-    toast('MD 已导出');
+    toast(T.exportToast.md);
   }
 
   function exportDocx() {
@@ -923,11 +928,11 @@
     MMG.buildDocx(model)
       .then(function (blob) {
         download(blob, MMG.buildFilename(model, 'docx'));
-        toast('DOCX 已导出');
+        toast(T.exportToast.docx);
       })
       .catch(function (err) {
         console.error(err);
-        toast('DOCX 生成失败，请重试或改用 TXT', { type: 'error' });
+        toast(T.exportToast.docxFailed, { type: 'error' });
       })
       .then(function () {
         setDocxBusy(false);
@@ -938,7 +943,7 @@
     $$('[data-act="docx"]').forEach(function (btn) {
       btn.disabled = busy;
       if (btn.dataset.label === undefined) btn.dataset.label = btn.textContent;
-      btn.textContent = busy ? '生成中…' : btn.dataset.label;
+      btn.textContent = busy ? T.toolbar.exporting : btn.dataset.label;
     });
   }
 
@@ -956,7 +961,7 @@
     }
     navigator.clipboard.writeText(text).then(
       function () {
-        toast('已复制到剪贴板');
+        toast(T.toast.copied);
       },
       function () {
         fallback();
@@ -980,47 +985,30 @@
         d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(hour) + ':00'
       );
     }
+    var demo = T.sample;
     return {
       v: 1,
-      theme: '财金互动政策线上化思路交流',
+      theme: demo.theme,
       datetime: todayAt(14).slice(0, 10),
-      place: '市财政局3F-301会议室',
-      host: '局长',
-      recorder: '项目经理',
-      attendees: ['局长', '科长', '商务经理', '项目经理'],
-      type: '客户交流',
+      place: demo.place,
+      host: demo.host,
+      recorder: demo.recorder,
+      attendees: demo.attendees.slice(),
+      type: demo.type,
       customType: '',
       headings: MMG.defaultHeadings(),
-      main: [
-        {
-          id: uid('m'),
-          title: '交流背景',
-          content:
-            '旧的财金互动政策即将到期，新的财金互动政策即将印发，新政中对于奖补贴息、风险补偿、应急转贷有以下要求：……'
-        },
-        {
-          id: uid('m'),
-          title: '客户要求',
-          content:
-            '客户希望能够在新政印发前后，上线财金互动政策线上化系统，包括以下功能：……'
-        }
-      ],
-      tasks: [
-        {
+      main: demo.main.map(function (it) {
+        return { id: uid('m'), title: it.title, content: it.content };
+      }),
+      tasks: demo.tasks.map(function (it, i) {
+        return {
           id: uid('t'),
-          title: '需求调研',
-          item: '根据客户提供新政征求意见稿形成解决方案，需求调研后形成需求说明书……',
-          owner: '项目经理，产品经理',
-          due: plus(5)
-        },
-        {
-          id: uid('t'),
-          title: '商务谈判',
-          item: '基于需求说明书进行成本测算，与客户协商预留明年预算……',
-          owner: '项目经理，产品经理',
-          due: plus(15)
-        }
-      ]
+          title: it.title,
+          item: it.item,
+          owner: it.owner,
+          due: plus(i === 0 ? 5 : 15)
+        };
+      })
     };
   }
 
@@ -1028,7 +1016,7 @@
     state = sampleData();
     renderAll();
     saveNow();
-    toast('已填充示例');
+    toast(T.toast.sampleFilled);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1038,9 +1026,9 @@
       return;
     }
     openModal({
-      title: '覆盖当前内容？',
-      body: '填充示例会替换掉当前已填写的内容，此操作不可撤销！',
-      confirmText: '覆盖',
+      title: T.confirm.sampleTitle,
+      body: T.confirm.sampleBody,
+      confirmText: T.confirm.sampleOk,
       danger: true
     }).then(function (ok) {
       if (ok) applySample();
@@ -1049,16 +1037,16 @@
 
   function clearAll() {
     openModal({
-      title: '清空所有内容？',
-      body: '表单内容与本地缓存都会被清空，此操作不可撤销！',
-      confirmText: '清空',
+      title: T.confirm.clearTitle,
+      body: T.confirm.clearBody,
+      confirmText: T.confirm.clearOk,
       danger: true
     }).then(function (ok) {
       if (!ok) return;
       state = createEmptyState();
       renderAll();
       clearDraft();
-      toast('已清空');
+      toast(T.toast.cleared);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
@@ -1169,7 +1157,7 @@
   }
 
   function toggleCustomType() {
-    var isOther = els.type.value === '其他';
+    var isOther = els.type.value === T.typeOptions.other;
     els.customTypeWrap.hidden = !isOther;
     if (isOther) els.customType.focus();
   }
@@ -1357,11 +1345,11 @@
 
   function openSheet() {
     var actions = [
-      { act: 'txt', label: '导出 TXT' },
-      { act: 'md', label: '导出 MD' },
-      { act: 'docx', label: '导出 DOCX' },
-      { act: 'sample', label: '示例' },
-      { act: 'clear', label: '清空', danger: true }
+      { act: 'txt', label: T.sheet.txt },
+      { act: 'md', label: T.sheet.md },
+      { act: 'docx', label: T.sheet.docx },
+      { act: 'sample', label: T.sheet.sample },
+      { act: 'clear', label: T.sheet.clear, danger: true }
     ];
 
     var overlay = document.createElement('div');
@@ -1387,7 +1375,7 @@
     var cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'sheet-item cancel';
-    cancel.textContent = '取消';
+    cancel.textContent = T.sheet.cancel;
     sheet.appendChild(cancel);
 
     overlay.appendChild(sheet);
@@ -1434,7 +1422,37 @@
    * 启动
    * ------------------------------------------------------------------ */
 
+  /** 把 strings.js 的静态文案写入页面：template.html 里用 data-t 等属性占位 */
+  function applyStaticStrings() {
+    function get(key) {
+      return key.split('.').reduce(function (obj, part) {
+        return obj == null ? undefined : obj[part];
+      }, T);
+    }
+    $$('[data-t]').forEach(function (el) {
+      var value = get(el.getAttribute('data-t'));
+      if (value != null) el.textContent = value;
+    });
+    $$('[data-t-ph]').forEach(function (el) {
+      var value = get(el.getAttribute('data-t-ph'));
+      if (value != null) el.placeholder = value;
+    });
+    $$('[data-t-title]').forEach(function (el) {
+      var value = get(el.getAttribute('data-t-title'));
+      if (value != null) el.title = value;
+    });
+    $$('[data-t-aria]').forEach(function (el) {
+      var value = get(el.getAttribute('data-t-aria'));
+      if (value != null) el.setAttribute('aria-label', value);
+    });
+    $$('[data-t-content]').forEach(function (el) {
+      var value = get(el.getAttribute('data-t-content'));
+      if (value != null) el.setAttribute('content', value);
+    });
+  }
+
   function init() {
+    applyStaticStrings();
     els.theme = $('#theme');
     els.datetime = $('#datetime');
     els.place = $('#place');
@@ -1474,11 +1492,28 @@
     // 首次使用：会议时间保持默认；恢复草稿时给一次明确提示
     if (restored) {
       setTimeout(function () {
-        toast('已恢复上次编辑');
+        toast(T.toast.restored);
       }, 500);
     }
     updateSaveLabel();
   }
+
+  /* ------------------------------------------------------------------ *
+   * 对外集成接口：供同页的 ai.js（AI 智能填表）读写表单状态
+   * ------------------------------------------------------------------ */
+
+  window.MMGApp = {
+    getState: function () { return state; },
+    applyState: function (next) {
+      state = next;
+      renderAll();
+      saveNow();
+    },
+    renderAll: renderAll,
+    saveNow: saveNow,
+    toast: toast,
+    openModal: openModal
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

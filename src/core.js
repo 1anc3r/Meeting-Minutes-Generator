@@ -475,6 +475,402 @@
     return Packer.toBlob(doc);
   }
 
+  /* ------------------------------------------------------------------ *
+   * AI 智能填表（纯逻辑：提示词、结果解析、预览计划、合并。网络与 DOM 在 ai.js）
+   * ------------------------------------------------------------------ */
+
+  var AI_MAX_TEXT = 100000; // 超过此长度提示用户确认，不截断
+  var AI_TYPES = ['客户交流', '项目推进', '内部讨论', '其他'];
+  var AI_MAX_MAIN = 30;
+  var AI_MAX_TASKS = 30;
+  var AI_FIELD_LABELS = {
+    theme: '会议主题',
+    datetime: '会议时间',
+    place: '会议地点',
+    host: '主持人',
+    recorder: '记录人',
+    attendees: '参会人员',
+    type: '会议类型'
+  };
+  var AI_FIELD_KEYS = ['theme', 'datetime', 'place', 'host', 'recorder', 'attendees', 'type'];
+  var WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+  var aiIdSeed = 0;
+  function aiId(prefix) {
+    aiIdSeed += 1;
+    return prefix + Date.now().toString(36) + aiIdSeed.toString(36);
+  }
+
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function weekdayOf(dateStr) {
+    var m = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return WEEKDAYS[d.getDay()] || '';
+  }
+
+  /** 构造发送给模型的 messages；prompt 中必须出现「json」，否则 JSON 模式可能返回空内容 */
+  function aiMessages(text, opts) {
+    var o = opts || {};
+    var today = /^\d{4}-\d{2}-\d{2}$/.test(String(o.today || '')) ? o.today : todayISO();
+    var weekday = o.weekday || weekdayOf(today);
+    var body = String(text == null ? '' : text).trim();
+
+    var system = [
+      '你是会议纪要整理助手。把用户提供的会议记录整理成结构化数据，只输出一个 json 对象。',
+      '',
+      'json 对象的字段（键名固定，不要输出其他字段）：',
+      '{',
+      '  "theme": "会议主题",',
+      '  "datetime": "YYYY-MM-DD",',
+      '  "place": "会议地点",',
+      '  "host": "主持人",',
+      '  "recorder": "记录人",',
+      '  "attendees": ["参会人员1", "参会人员2"],',
+      '  "type": "客户交流 或 项目推进 或 内部讨论 或 其他，无法判断时为空字符串",',
+      '  "main": [{"title": "小标题，不超过 12 字", "content": "讨论内容"}],',
+      '  "tasks": [{"title": "工作事项，不超过 12 字", "item": "具体要做的事", "owner": "负责人", "due": "YYYY-MM-DD"}]',
+      '}',
+      '',
+      '规则：',
+      '1. 只提取原文明确出现的信息。原文没有的字段一律留空字符串 ""，数组留空 []，绝不能猜测或编造。',
+      '2. 会议时间、截止时间必须换算成绝对日期 YYYY-MM-DD。今天是 ' + today + '（' + weekday + '）；出现「下周三」「月底前」「两周后」等相对说法时据此换算，无法确定就留空。',
+      '3. "type" 只能是 客户交流 / 项目推进 / 内部讨论 / 其他 之一；原文没有明确说明会议性质时留空字符串。',
+      '4. "attendees" 写参会人员的姓名或「姓名（单位）」，按原文拆分，不要重复；"host"、"recorder" 若能从原文判断，必须同时出现在 attendees 中。',
+      '5. "main" 按原文讨论顺序整理，一条对应一个议题或一类结论；content 可以有多行，用 \\n 分隔。把口语整理成书面语，但不得改变原意、不得添加原文没有的事实。',
+      '6. "tasks" 只收录原文明确安排出去的后续工作；没有明确负责人时 owner 留空，没有明确时间时 due 留空。',
+      '7. 输出必须是合法 json，不要加 ```json 代码块，不要输出 JSON 以外的任何文字。'
+    ].join('\n');
+
+    var user = '以下是一次会议的记录原文，请按要求整理成 json：\n\n<会议记录>\n' + body + '\n</会议记录>';
+
+    return [
+      { role: 'system', content: system },
+      { role: 'user', content: user }
+    ];
+  }
+
+  function aiClean(v, max) {
+    if (v == null || typeof v === 'object') return '';
+    return String(v).replace(/\s+/g, ' ').trim().slice(0, max);
+  }
+
+  function aiCleanMultiline(v, max) {
+    if (v == null || typeof v === 'object') return '';
+    return String(v)
+      .replace(/\r\n?/g, '\n')
+      .split('\n')
+      .map(function (line) { return line.replace(/\s+$/, ''); })
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+      .slice(0, max);
+  }
+
+  /** 只接受真实存在的 YYYY-MM-DD；模型可能返回「2026年12月3日」等写法，一并兼容 */
+  function aiDate(v) {
+    var s = aiClean(v, 40);
+    var m = s.match(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
+    if (!m) return '';
+    var y = Number(m[1]);
+    var mo = Number(m[2]);
+    var d = Number(m[3]);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return '';
+    return y + '-' + pad2(mo) + '-' + pad2(d);
+  }
+
+  function aiPeople(v) {
+    var arr = [];
+    if (Array.isArray(v)) arr = v.slice(0, 60);
+    else if (typeof v === 'string') arr = v.split(/[、,，;；\/\n]+/);
+    var out = [];
+    arr.forEach(function (x) {
+      var name = aiClean(x, 40);
+      if (name && out.indexOf(name) === -1) out.push(name);
+    });
+    return out.slice(0, 50);
+  }
+
+  function aiCountFields(fields) {
+    var n = 0;
+    ['theme', 'datetime', 'place', 'host', 'recorder'].forEach(function (key) {
+      if (fields[key]) n += 1;
+    });
+    if (fields.attendees.length) n += 1;
+    if (fields.type) n += 1;
+    return n;
+  }
+
+  /** 把模型返回的 JSON 对象归一化成可信的结构；缺字段、类型不对都不会抛错 */
+  function aiNormalize(data) {
+    var source = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+
+    var fields = {
+      theme: aiClean(source.theme, 120),
+      datetime: aiDate(source.datetime),
+      place: aiClean(source.place, 120),
+      host: aiClean(source.host, 40),
+      recorder: aiClean(source.recorder, 40),
+      attendees: aiPeople(source.attendees),
+      type: '',
+      customType: ''
+    };
+
+    var rawType = aiClean(source.type, 20);
+    if (rawType) {
+      if (rawType === '其他') {
+        fields.type = '其他';
+      } else if (AI_TYPES.indexOf(rawType) > -1) {
+        fields.type = rawType;
+      } else {
+        // 模型给了枚举之外的类型（如「需求调研」）：归到「其他」并保留原文
+        fields.type = '其他';
+        fields.customType = rawType;
+      }
+    }
+
+    // 主持人 / 记录人必须是参会人员，否则下拉框选不中
+    if (fields.host && fields.attendees.indexOf(fields.host) === -1) fields.attendees.unshift(fields.host);
+    if (fields.recorder && fields.attendees.indexOf(fields.recorder) === -1) fields.attendees.push(fields.recorder);
+
+    var main = [];
+    (Array.isArray(source.main) ? source.main : []).forEach(function (it) {
+      if (main.length >= AI_MAX_MAIN) return;
+      var title = '';
+      var content = '';
+      if (typeof it === 'string') {
+        content = aiCleanMultiline(it, 4000);
+      } else if (it && typeof it === 'object') {
+        title = aiClean(it.title, 40);
+        content = aiCleanMultiline(it.content != null ? it.content : it.detail, 4000);
+      }
+      if (!content && title) {
+        content = title; // 只有标题没有内容时，把标题当内容，避免整条被丢掉
+        title = '';
+      }
+      if (!content) return;
+      main.push({ title: title, content: content });
+    });
+
+    var tasks = [];
+    (Array.isArray(source.tasks) ? source.tasks : []).forEach(function (it) {
+      if (tasks.length >= AI_MAX_TASKS) return;
+      var title = '';
+      var item = '';
+      var owner = '';
+      var due = '';
+      if (typeof it === 'string') {
+        item = aiCleanMultiline(it, 1000);
+      } else if (it && typeof it === 'object') {
+        title = aiClean(it.title, 40);
+        var rawItem = it.item != null ? it.item : it.content;
+        item = aiCleanMultiline(rawItem, 1000);
+        owner = aiClean(it.owner, 60);
+        due = aiDate(it.due);
+      }
+      if (!item && title) {
+        item = title;
+        title = '';
+      }
+      if (!item) return;
+      tasks.push({ title: title, item: item, owner: owner, due: due });
+    });
+
+    var counts = {
+      fields: aiCountFields(fields),
+      main: main.length,
+      tasks: tasks.length
+    };
+    counts.total = counts.fields + counts.main + counts.tasks;
+
+    return { fields: fields, main: main, tasks: tasks, counts: counts };
+  }
+
+  /**
+   * 解析模型返回的 message.content。
+   * 兼容：空内容、Markdown 代码块围栏、前后多余文字（取首个 { 到末个 }）。
+   * 解析失败抛出带中文说明的 Error，由界面层展示。
+   */
+  function aiParseResponse(content) {
+    var raw = String(content == null ? '' : content).replace(/^\uFEFF/, '').trim();
+    if (!raw) throw new Error('模型没有返回内容，请重试');
+
+    var fence = raw.match(/^```[a-zA-Z]*\s*([\s\S]*?)\s*```$/);
+    if (fence) raw = fence[1].trim();
+
+    if (raw.charAt(0) !== '{') {
+      var start = raw.indexOf('{');
+      var end = raw.lastIndexOf('}');
+      if (start === -1 || end <= start) throw new Error('模型返回的内容不是 JSON，请重试');
+      raw = raw.slice(start, end + 1);
+    }
+
+    var data;
+    try {
+      data = JSON.parse(raw);
+    } catch (e) {
+      throw new Error('模型返回的 JSON 无法解析，请重试');
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('模型返回的 JSON 结构不正确，请重试');
+    }
+    return aiNormalize(data);
+  }
+
+  /** 预览计划：界面按这里的顺序渲染勾选项；id 用于「合并」时挑选 */
+  function aiPlan(parsed) {
+    var f = parsed.fields;
+    var fields = AI_FIELD_KEYS.map(function (key) {
+      var value = '';
+      if (key === 'attendees') value = f.attendees.join('、');
+      else if (key === 'type') value = f.type === '其他' && f.customType ? '其他（' + f.customType + '）' : f.type;
+      else value = f[key] || '';
+      return {
+        id: 'f:' + key,
+        key: key,
+        label: AI_FIELD_LABELS[key],
+        value: value,
+        empty: !value
+      };
+    });
+
+    var main = parsed.main.map(function (it, i) {
+      return { id: 'm:' + i, index: i, title: it.title, content: it.content };
+    });
+    var tasks = parsed.tasks.map(function (it, i) {
+      return { id: 't:' + i, index: i, title: it.title, item: it.item, owner: it.owner, due: it.due };
+    });
+
+    return { fields: fields, main: main, tasks: tasks, counts: parsed.counts, total: parsed.counts.total };
+  }
+
+  /**
+   * 按勾选结果把解析数据合并进 state，返回新 state（不改原对象，便于「撤销」）。
+   * opts.mode: 'merge'（追加列表、字段只覆盖识别到的）| 'replace'（列表整体替换）
+   * opts.picked: 选中的计划项 id 数组；不传 = 全选
+   */
+  function aiMerge(state, parsed, opts) {
+    var o = opts || {};
+    var mode = o.mode === 'replace' ? 'replace' : 'merge';
+    var picked = Array.isArray(o.picked) ? o.picked : null;
+    function on(id) {
+      return !picked || picked.indexOf(id) > -1;
+    }
+
+    var s = state || {};
+    var f = parsed.fields;
+
+    var src = {
+      theme: String(s.theme || ''),
+      datetime: formatDate(s.datetime),
+      place: String(s.place || ''),
+      host: String(s.host || ''),
+      recorder: String(s.recorder || ''),
+      attendees: [],
+      type: String(s.type || ''),
+      customType: String(s.customType || '')
+    };
+    (Array.isArray(s.attendees) ? s.attendees : []).forEach(function (name) {
+      var clean = String(name || '').trim();
+      if (clean && src.attendees.indexOf(clean) === -1) src.attendees.push(clean);
+    });
+
+    var applied = { fields: 0, main: 0, tasks: 0 };
+
+    if (on('f:theme') && f.theme) { src.theme = f.theme; applied.fields += 1; }
+    if (on('f:datetime') && f.datetime) { src.datetime = f.datetime; applied.fields += 1; }
+    if (on('f:place') && f.place) { src.place = f.place; applied.fields += 1; }
+    if (on('f:host') && f.host) { src.host = f.host; applied.fields += 1; }
+    if (on('f:recorder') && f.recorder) { src.recorder = f.recorder; applied.fields += 1; }
+    if (on('f:attendees') && f.attendees.length) {
+      if (mode === 'replace') {
+        src.attendees = f.attendees.slice();
+      } else {
+        f.attendees.forEach(function (name) {
+          if (src.attendees.indexOf(name) === -1) src.attendees.push(name);
+        });
+      }
+      applied.fields += 1;
+    }
+    if (on('f:type') && f.type) {
+      src.type = f.type;
+      src.customType = f.type === '其他' ? f.customType : '';
+      applied.fields += 1;
+    }
+
+    // 主持人 / 记录人必须在参会人员中，否则下拉框会丢值
+    [src.host, src.recorder].forEach(function (name) {
+      if (name && src.attendees.indexOf(name) === -1) src.attendees.push(name);
+    });
+
+    var pickedMain = parsed.main
+      .filter(function (it, i) { return on('m:' + i); })
+      .map(function (it) {
+        return { id: aiId('m'), title: it.title, content: it.content };
+      });
+    var baseMain = (Array.isArray(s.main) ? s.main : [])
+      .filter(function (it) {
+        return it && (String(it.title || '').trim() || String(it.content || '').trim());
+      })
+      .map(function (it) {
+        return {
+          id: String(it.id || aiId('m')),
+          title: String(it.title || ''),
+          content: String(it.content || '')
+        };
+      });
+    var nextMain = mode === 'replace' ? pickedMain : baseMain.concat(pickedMain);
+    if (!nextMain.length) nextMain = [{ id: aiId('m'), title: '', content: '' }];
+    applied.main = pickedMain.length;
+
+    var pickedTasks = parsed.tasks
+      .filter(function (it, i) { return on('t:' + i); })
+      .map(function (it) {
+        return { id: aiId('t'), title: it.title, item: it.item, owner: it.owner, due: it.due };
+      });
+    var baseTasks = (Array.isArray(s.tasks) ? s.tasks : [])
+      .filter(function (it) {
+        return it && (String(it.title || '').trim() || String(it.item || '').trim());
+      })
+      .map(function (it) {
+        return {
+          id: String(it.id || aiId('t')),
+          title: String(it.title || ''),
+          item: String(it.item || ''),
+          owner: String(it.owner || ''),
+          due: String(it.due || '')
+        };
+      });
+    var nextTasks = mode === 'replace' ? pickedTasks : baseTasks.concat(pickedTasks);
+    if (!nextTasks.length) nextTasks = [{ id: aiId('t'), title: '', item: '', owner: '', due: '' }];
+    applied.tasks = pickedTasks.length;
+
+    return {
+      state: {
+        v: 1,
+        theme: src.theme,
+        datetime: src.datetime,
+        place: src.place,
+        host: src.host,
+        recorder: src.recorder,
+        attendees: src.attendees,
+        type: src.type,
+        customType: src.customType,
+        headings: normalizeHeadings(s.headings),
+        main: nextMain,
+        tasks: nextTasks
+      },
+      applied: applied,
+      mode: mode
+    };
+  }
+
   return {
     ILLEGAL_FILENAME: ILLEGAL_FILENAME,
     formatDate: formatDate,
@@ -486,6 +882,11 @@
     buildFilename: buildFilename,
     buildTxt: buildTxt,
     buildMarkdown: buildMarkdown,
-    buildDocx: buildDocx
+    buildDocx: buildDocx,
+    AI_MAX_TEXT: AI_MAX_TEXT,
+    aiMessages: aiMessages,
+    aiParseResponse: aiParseResponse,
+    aiPlan: aiPlan,
+    aiMerge: aiMerge
   };
 });
