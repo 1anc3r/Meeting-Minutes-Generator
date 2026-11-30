@@ -386,8 +386,10 @@
       delete ta.dataset.composing;
     });
     ta.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey) return;
-      // 中文输入法选词时的 Enter 不能当作「发送」
+      if (e.key !== 'Enter') return;
+      // Enter 换行；Ctrl / ⌘ + Enter 解析
+      if (!(e.ctrlKey || e.metaKey)) return;
+      // 中文输入法选词时的 Enter 不能当作「解析」
       if (e.isComposing || e.keyCode === 229 || ta.dataset.composing) return;
       e.preventDefault();
       requestParse();

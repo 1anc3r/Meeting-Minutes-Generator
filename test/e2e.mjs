@@ -715,13 +715,20 @@ try {
       ta.value = '11 月 24 日在客户方 3F-301 会议室开验收沟通会，张伟主持，李四记录，李娜参加。按合同清单验收，不含二期功能。遗留登录页文案错误，下周修复。王强负责补齐验收材料，12 月 10 日前发出。';
       ta.dispatchEvent(new Event('input', { bubbles: true }));
       ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }));
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }));
     })();
   `);
   await sleep(200);
-  check('Shift+Enter 与输入法回车不触发解析', (await cdp.eval('window.__aiCalls.length')) === 0);
+  check('「Enter」「Shift+Enter」与输入法回车不触发解析', (await cdp.eval('window.__aiCalls.length')) === 0);
   check('粘贴后显示字数', (await cdp.eval('document.querySelector(".ai-count").textContent')).includes('字'));
-  await cdp.eval('document.querySelector("#aiText").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))');
+  check(
+    '粘贴框提示改为 Enter 换行 / Ctrl+Enter 解析',
+    (await cdp.eval('document.querySelector(".ai-hint").textContent')).indexOf('「Enter」换行；「Ctrl+Enter」解析') === 0
+  );
+  await cdp.eval(
+    'document.querySelector("#aiText").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }))'
+  );
   await cdp.waitFor('!!document.querySelector(".ai-group")', 5000, '预览出现');
 
   const call = await cdp.eval('window.__aiCalls.length ? window.__aiCalls[0] : null');
@@ -836,7 +843,7 @@ try {
       var ta = document.querySelector('#aiText');
       ta.value = '随便一段会议记录';
       ta.dispatchEvent(new Event('input', { bubbles: true }));
-      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }));
     })();
   `);
   await cdp.waitFor('!!document.querySelector(".ai-error-block")', 4000, '网络错误提示');
@@ -851,7 +858,9 @@ try {
     };
     true;
   `);
-  await cdp.eval('document.querySelector("#aiText").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))');
+  await cdp.eval(
+    'document.querySelector("#aiText").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }))'
+  );
   await cdp.waitFor(
     '!!document.querySelector(".ai-error-block") && document.querySelector(".ai-error-block").textContent.indexOf("Key") > -1',
     4000,

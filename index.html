@@ -32411,7 +32411,7 @@ MAX: 9026 };
         // 位置：粘贴框的占位提示
         placeholder: '请先粘贴会议记录……\n（支持速记、聊天记录、要点罗列等任意格式）',
         // 位置：粘贴框下方的操作提示
-        hint: '「Enter」解析；「Shift+Enter」换行',
+        hint: '「Enter」换行；「Ctrl+Enter」解析',
         // 位置：粘贴框下方的说明
         note: '解析结果先预览、勾选后再填入表单',
         // 位置：粘贴框右下角的字数统计（空文本时）
@@ -35443,8 +35443,10 @@ MAX: 9026 };
       delete ta.dataset.composing;
     });
     ta.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey) return;
-      // 中文输入法选词时的 Enter 不能当作「发送」
+      if (e.key !== 'Enter') return;
+      // Enter 换行；Ctrl / ⌘ + Enter 解析
+      if (!(e.ctrlKey || e.metaKey)) return;
+      // 中文输入法选词时的 Enter 不能当作「解析」
       if (e.isComposing || e.keyCode === 229 || ta.dataset.composing) return;
       e.preventDefault();
       requestParse();
