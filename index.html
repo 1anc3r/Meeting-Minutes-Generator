@@ -32456,9 +32456,9 @@ MAX: 9026 };
         due: '截止时间：{date}',
         // 位置：预览页底部的「填入方式」
         modeTitle: '填入方式',
-        mergeLabel: '合并（推荐）',
+        mergeLabel: '合并',
         mergeHint: '「会议基本信息」合并当前内容，「会议主要内容」「后续工作安排」追加到当前内容末尾',
-        replaceLabel: '覆盖',
+        replaceLabel: '覆盖（推荐）',
         replaceHint: '「会议基本信息」覆盖当前内容，「会议主要内容」「后续工作安排」替换当前内容',
         // 位置：预览页底部按钮
         fill: '填入表单',
@@ -35567,10 +35567,10 @@ MAX: 9026 };
 
     var modeBox = h('div', 'ai-mode');
     modeBox.appendChild(h('p', 'ai-mode-title', T.ai.preview.modeTitle));
+    modeBox.appendChild(radio('replace', T.ai.preview.replaceLabel, T.ai.preview.replaceHint, true));
     modeBox.appendChild(
-      radio('merge', T.ai.preview.mergeLabel, T.ai.preview.mergeHint, true)
+      radio('merge', T.ai.preview.mergeLabel, T.ai.preview.mergeHint, false)
     );
-    modeBox.appendChild(radio('replace', T.ai.preview.replaceLabel, T.ai.preview.replaceHint, false));
     body.appendChild(modeBox);
 
     var fillBtn = btn(T.ai.preview.fill, 'primary', doFill);

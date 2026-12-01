@@ -510,10 +510,10 @@
 
     var modeBox = h('div', 'ai-mode');
     modeBox.appendChild(h('p', 'ai-mode-title', T.ai.preview.modeTitle));
+    modeBox.appendChild(radio('replace', T.ai.preview.replaceLabel, T.ai.preview.replaceHint, true));
     modeBox.appendChild(
-      radio('merge', T.ai.preview.mergeLabel, T.ai.preview.mergeHint, true)
+      radio('merge', T.ai.preview.mergeLabel, T.ai.preview.mergeHint, false)
     );
-    modeBox.appendChild(radio('replace', T.ai.preview.replaceLabel, T.ai.preview.replaceHint, false));
     body.appendChild(modeBox);
 
     var fillBtn = btn(T.ai.preview.fill, 'primary', doFill);

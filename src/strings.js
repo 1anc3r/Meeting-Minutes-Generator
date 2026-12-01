@@ -428,9 +428,9 @@
         due: '截止时间：{date}',
         // 位置：预览页底部的「填入方式」
         modeTitle: '填入方式',
-        mergeLabel: '合并（推荐）',
+        mergeLabel: '合并',
         mergeHint: '「会议基本信息」合并当前内容，「会议主要内容」「后续工作安排」追加到当前内容末尾',
-        replaceLabel: '覆盖',
+        replaceLabel: '覆盖（推荐）',
         replaceHint: '「会议基本信息」覆盖当前内容，「会议主要内容」「后续工作安排」替换当前内容',
         // 位置：预览页底部按钮
         fill: '填入表单',
